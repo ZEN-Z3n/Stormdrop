@@ -4,7 +4,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:no
 #lobby,#backdrop,#world,#hud,#poster,#ash,#playing,#overlay{position:absolute;inset:0;height:100%;width:100%}
 #backdrop{background:linear-gradient(#1680b6,#77c9e1 45%,#fedc97 68%,#86b56b)}
 #lobby{isolation:isolate;overflow:hidden;background:#16242a}
-#poster{z-index:-2;background:url('airstrip.webp') center 20%/cover no-repeat}
+#poster{z-index:-2;background:none center 20%/cover no-repeat}
 #lobby:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#07141fd9,#0a182965 21%,transparent 43%,transparent 73%,#0a131d44),linear-gradient(0deg,#081117d9,transparent 28%,transparent 87%,#0713234f)}
 @media(min-aspect-ratio:16/9){#poster{background-size:auto 100%;background-position:center center;mask-image:linear-gradient(90deg,transparent,black calc(50% - 74vh),black calc(50% + 74vh),transparent)}#lobby{background:linear-gradient(#233e4e,#bd8056 48%,#17212b 80%)}}
 #ash{z-index:-1;pointer-events:none;overflow:hidden}
@@ -121,7 +121,7 @@ h2{margin:.14em 0 .37em;line-height:1.1;font-size:clamp(33px,5.9vmin,58px);lette
  .stat{padding:7px}.num{font-size:28px}
  #pauseGame{width:32px;height:32px;top:10px;right:10px}
 }
-#lobby{background-image:url('airstrip.webp');background-size:cover;background-position:center 40%}
+#lobby{background-image:none;background-size:cover;background-position:center 40%}
 #poster{background-color:#132635}
 h1,h2,.gold,#landing strong,.menu button,.num,.gunName{font-weight:400}
 h1{letter-spacing:.015em;font-size:min(7.3vw,12vh)}
@@ -151,3 +151,38 @@ body:not([data-flight="plane"]) #jumpBtn,body[data-mode="drop"] #touchKeys butto
 @media(max-width:440px){#actions{flex-wrap:wrap}#actions button{min-width:90px;font-size:18px}#panel{padding:16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+
+
+/* Pilot carousel */
+body[data-mode=lobby] #backdrop{background:#71513b url('runway.jpg') center center/cover no-repeat}
+body[data-mode=lobby] #world{display:block!important;pointer-events:none}
+body[data-mode=lobby] #backdrop:after{content:"";position:absolute;width:min(55vw,105vh);height:10%;left:50%;bottom:0;transform:translateX(-50%);background:radial-gradient(ellipse at center,#130f09c9 0%,#19120c85 24%,transparent 67%)}
+#lobby{background:transparent}
+#poster{display:none}
+#lobby:before{background:linear-gradient(90deg,#061523c9,transparent 39%,transparent 69%,#0d182b6b),linear-gradient(0deg,#0b15236b,transparent 19%,transparent 82%,#10213348)}
+#turntable{position:absolute;left:33%;top:0;height:100%;width:34%;cursor:grab}
+#turntable:active{cursor:grabbing}
+#hangar{position:absolute;right:var(--pad);top:18%;display:flex;flex-direction:column;align-items:flex-end;gap:1.2vh}
+#lineup{display:flex;gap:clamp(6px,.7vw,15px);align-items:center}
+#hangar small{letter-spacing:.22em;font-size:clamp(12px,1vw,17px);text-shadow:0 2px 4px #0b0d13}
+.pilot{width:clamp(56px,min(6.1vw,12vh),130px);aspect-ratio:1;border:2px solid #e2ede881;background-image:url('material.jpg');background-size:300% 300%;border-radius:5px;filter:saturate(.67) brightness(.79);box-shadow:0 5px 17px #09121d66}
+.pilot[aria-pressed=true]{border:3px solid #ffbd27;filter:none;box-shadow:0 3px 11px #13192177,0 0 0 2px #192431bb}
+#portraitZoom{color:white;text-transform:uppercase;letter-spacing:.08em;background:#0d1927de;font-size:clamp(11px,.89vw,16px);padding:.53em .9em;border:1px solid #e2ede849;border-radius:3px}
+#portraitZoom svg{color:var(--g)}
+#hangar #portraitZoom:hover{color:var(--g)}
+#ash{opacity:.66}
+@media(max-aspect-ratio:5/4){#hangar{top:16%}#wordmark{top:26%}#lobby:before{background:linear-gradient(90deg,#081523bb,transparent 35%,transparent 65%,#0516287a),linear-gradient(0deg,#0c1424a6,transparent 38%)}}
+@media(max-aspect-ratio:4/5){
+ #hangar{top:20%;gap:7px;right:3vw}#hangar small{display:none}#lineup{flex-direction:column}
+ .pilot{width:clamp(45px,13vw,65px)}
+ #turntable{left:19%;width:62%;top:11%;height:55%}
+ #portraitZoom{font-size:0;padding:8px}#portraitZoom svg{height:22px;width:22px}
+ #wordmark{top:auto;bottom:25.3%}#lobby:before{background:linear-gradient(0deg,#091627fa 5%,#07101bb5 24%,transparent 42%,transparent 72%,#0a17269e)}
+ body[data-mode=lobby] #backdrop:after{bottom:12%}
+}
+@media(max-height:510px) and (orientation:landscape){#hangar{top:19%;gap:5px}#hangar small{display:none}.pilot{width:clamp(39px,13vh,58px)}#portraitZoom{font-size:10px;padding:4px 6px}#wordmark{top:22%}aside{bottom:4%}}
+
+
+body[data-mode=lobby]:not(.ready) #world{opacity:0}
+body[data-mode=lobby].ready #world{transition:opacity .25s}
+@media(max-aspect-ratio:4/5){#wordmark{bottom:24.1%}#hangar{top:19%}}

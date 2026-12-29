@@ -8,7 +8,7 @@ const weapons=[
 ];
 const lootColors=[0x55e6a0,0x44d9ff,0xffba31], lootNames=['MEDKIT','SHIELD','AMMO'];
 const names=['Rook','Vega','Nyx','Kestrel','Drift','Iris','Rio','Mica','Haze','Rune','Flint','Sage','Pulse','Koa','Sol','Nim'];
-const defaults={matches:0,wins:0,kos:0,xp:0,best:0,gun:0,site:2,audio:true,sens:1,assist:true,touch:navigator.maxTouchPoints>0};
+const defaults={pilot:0,matches:0,wins:0,kos:0,xp:0,best:0,gun:0,site:2,audio:true,sens:1,assist:true,touch:navigator.maxTouchPoints>0};
 try{stats={...defaults,...JSON.parse(localStorage.getItem('stormdrop1')||'{}')}}catch{stats={...defaults}}
 const save=()=>{try{localStorage.setItem('stormdrop1',JSON.stringify(stats))}catch{}};
 const gun=()=>weapons[weaponSlots[slot]?.id??stats.gun],alive=()=>fighters.filter(a=>a.hp>0);
@@ -63,7 +63,7 @@ function deploy(){
  soundOn();resetInputs();closePanel();resize();
  if(!initialized){initRenderer();initialized=true}
  slot=0;weaponSlots=[stats.gun,(stats.gun+1)%weapons.length].map(id=>({id,ammo:weapons[id].mag,reserve:weapons[id].mag*4}));closest=aimAt=null;
- me=spawn(0,spots[stats.site]);me.cd=0;fighters=[me];shots=[];sparks=[];drops=[];floaters=[];feed=[];toastTime=hitTime=hurtTime=elapsed=0;
+ me=spawn(0,spots[stats.site]);me.name=pilots[stats.pilot];me.cd=0;fighters=[me];shots=[];sparks=[];drops=[];floaters=[];feed=[];toastTime=hitTime=hurtTime=elapsed=0;
  ring={x:0,z:0,r:92,endX:rand(-14,14),endZ:rand(-14,14)};
  for(let i=1;i<16;i++){
   let p;for(let attempt=0;attempt<70;attempt++){
@@ -159,7 +159,9 @@ function move(a,dx,dz,dt){
  for(let s of obstacles)if(abs(a.x-s.x)<s.w+r-.0001&&abs(a.z-s.z)<s.d+r)a.z=s.z+(a.z<s.z?-1:1)*(s.d+r);
  let d=hypot(a.x,a.z),edge=min(81,shore(atan2(a.x,a.z))-5);
  if(d>edge){a.x*=edge/d;a.z*=edge/d}
- let l=hypot(a.x-x,a.z-z);a.walk=lerp(a.walk,clamp(l/dt/3,0,1),min(1,dt*17));a.phase+=l*2.12;
+ let l=hypot(a.x-x,a.z-z);
+ if(l>.0001){let dir=atan2(a.x-x,a.z-z)-a.yaw;a.travel=(a.travel||0)+angle(dir-(a.travel||0))*min(1,dt*16)}
+ a.walk=lerp(a.walk,clamp(l/dt/3,0,1),min(1,dt*17));a.phase+=l*1.81;
  return l
 }
 function enemyList(a){return fighters.filter(b=>b!==a&&b.hp>0)}
@@ -290,7 +292,7 @@ function control(dt){
 }
 function viewCam(){
  let a=me.yaw,s=sin(a),c=cos(a),fall=mode==='drop'||mode==='paused'&&prior==='drop';
- let depth=fall?8.9:zoom?2.28:3.64,side=fall?0:zoom?.74:.78,height=fall?5.8:zoom?1.94:2.36;
+ let depth=fall?8.9:zoom?2.14:3.74,side=fall?0:zoom?.56:.736,height=fall?5.8:zoom?1.85:2.165;
  if(fall){
   const plane=flight.phase==='plane',dive=flight.phase==='dive';
   const n=clamp(flight.time/.62,0,1),level=clamp(me.alt/9,0,1);

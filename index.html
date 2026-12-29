@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101720">
 <meta name="description" content="Drop into Ember Cay against 15 bots. Dash through the storm and be the last pilot standing. A free single-player browser battle royale.">
-<link rel="stylesheet" href="look.css">
-<link rel="preload" as="image" href="airstrip.webp">
+<link rel="stylesheet" href="look.css?v=2">
+<link rel="preload" as="image" href="runway.jpg">
 </head>
 <body data-mode="lobby">
 <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -27,7 +27,12 @@
 <div id="backdrop"></div><canvas id="world"></canvas><canvas id="hud" aria-label="Ember Cay battle"></canvas>
 <main id="lobby">
  <div id="poster"></div><div id="ash"></div>
- <header><div class="profile"><i><svg><use href="#wings"/></svg></i><div><strong>ROOK <em id="level">LV 01</em></strong><div class="rail"><span id="xp"></span></div></div></div>
+ <div id="turntable" title="Drag to turn pilot. Click to zoom."></div>
+ <section id="hangar" aria-label="Pilot selection">
+  <small>CHOOSE PILOT</small><div id="lineup"></div>
+  <button id="portraitZoom"><svg><use href="#target"/></svg>Inspect pilot</button>
+ </section>
+ <header><div class="profile"><i><svg><use href="#wings"/></svg></i><div><strong><span id="pilotName">ROOK</span> <em id="level">LV 01</em></strong><div class="rail"><span id="xp"></span></div></div></div>
  <nav><button id="mute" aria-label="Toggle sound" title="Sound"><svg><use href="#sound1"/></svg></button><button id="expand" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#screen"/></svg></button><button id="settings" title="Settings" aria-label="Settings"><svg><use href="#cog"/></svg></button></nav></header>
  <section id="wordmark"><div class="eyebrow"><b></b>ISLAND ROYALE</div>
  <h1>STORM<span>DROP</span></h1></section>
@@ -51,4 +56,4 @@
  </div>
 </div>
 <div id="overlay" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="title"><button id="close" aria-label="Close">×</button><div id="overtitle"></div><h2 id="title"></h2><div id="body"></div><div id="actions"></div></section></div>
-<script src="scene.js"></script><script src="actors.js"></script><script src="match.js"></script><script src="play.js"></script></body></html>
+<script src="scene.js?v=2"></script><script src="actors.js?v=2"></script><script src="match.js?v=2"></script><script src="play.js?v=2"></script></body></html>

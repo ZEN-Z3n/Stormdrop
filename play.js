@@ -129,6 +129,8 @@ function drawHud(){
 function refreshMenu(){
  document.body.classList.toggle('touch',stats.touch);
  $('location').textContent=spots[stats.site].name;
+ $('pilotName').textContent=pilots[stats.pilot].toUpperCase();
+ $('lineup').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stats.pilot)));
  $('level').textContent='LV '+String(1+floor(stats.xp/500)).padStart(2,'0');
  $('xp').style.width=max(4,stats.xp%500/5)+'%';
  $('mute').querySelector('use').setAttribute('href','#sound'+Number(stats.audio));$('mute').title=stats.audio?'Mute':'Unmute';
@@ -155,7 +157,7 @@ function chooseDrop(){
  $('body').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{stats.site=i;refreshMenu();chime();chooseDrop()})
 }
 function career(){
- showPanel('ROOK  /  DEVICE RECORD','Career',summary([[stats.matches,'Matches'],[stats.wins,'Wins'],[stats.kos,'Knockouts'],[stats.best||'–','Best KOs']])+'<p><b>'+stats.xp+' XP</b> earned. You level up every 500 XP. Match results stay in this browser.</p>',[['Back',closePanel]],closePanel)
+ showPanel(pilots[stats.pilot].toUpperCase()+'  /  DEVICE RECORD','Career',summary([[stats.matches,'Matches'],[stats.wins,'Wins'],[stats.kos,'Knockouts'],[stats.best||'–','Best KOs']])+'<p><b>'+stats.xp+' XP</b> earned. You level up every 500 XP. Match results stay in this browser.</p>',[['Back',closePanel]],closePanel)
 }
 function settings(back=closePanel){
  showPanel('PREFERENCES','Settings','<label class="option">Look sensitivity <input id="sens" type="range" min="0.35" step="0.05" max="2.1" value="'+stats.sens+'"></label>'+['assist','touch','audio'].map((s,i)=>'<div class="option">'+['Aim assist','Touch controls','Sound'][i]+'<button id="'+s+'Opt">'+(stats[s]?'ON':'OFF')+'</button></div>').join(''),[['Done',back]],back);
@@ -243,8 +245,36 @@ function bind(){
  window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
  window.addEventListener('resize',resize);
 }
+function initPilot(){
+ const stage=$('turntable');
+ pilots.forEach((name,i)=>{
+  let b=document.createElement('button');b.className='pilot';
+  b.title='Select '+name;b.setAttribute('aria-label','Select '+name);b.style.backgroundPosition=(i*50)+'% 0%';
+  b.onclick=()=>{stats.pilot=i;poseAngle=.23;spin=0;refreshMenu();soundOn();chime(i*34)};
+  $('lineup').appendChild(b)
+ });
+ let pivot=null,drag=0;
+ stage.onpointerdown=e=>{pivot=e.clientX;drag=0;stage.setPointerCapture(e.pointerId)};
+ stage.onpointermove=e=>{if(pivot==null)return;let diff=e.clientX-pivot;drag+=abs(diff);poseAngle+=diff*.016;spin=diff*.008;pivot=e.clientX};
+ stage.onpointerup=()=>{if(drag<5)closeUp=!closeUp;pivot=null};
+ stage.onpointercancel=()=>{pivot=null};
+ $('portraitZoom').onclick=()=>{closeUp=!closeUp};
+ if(!initialized){initRenderer();initialized=true}
+}
+let poseAngle=.23,spin=0,closeUp=false,portraitFactor=0,studioTime=-100;
+function lobbyFrame(dt){
+ t+=dt;spin*=Math.exp(-dt*8);poseAngle+=spin*dt*29;portraitFactor=lerp(portraitFactor,closeUp?1:0,1-Math.exp(-dt*8));
+ const tall=W/H<.8,level=portraitFactor;
+ C={x:0,y:lerp(tall?.872:1.28,1.658,level),z:-4.24,yaw:0,pitch:lerp(tall?-.052:-.074,-.034,level),zoom:1};view();
+ F=H*lerp(tall?1.28:1.96,tall?3.24:4.53,level);
+ offset=0;actor({id:0,x:0,z:0,yaw:PI+poseAngle+.038*sin(t*.87),alt:0,phase:0,boost:0,walk:0,flash:0,pitch:0},true);
+ render(true)
+}
 function main(now){
  let dt=clamp((now-timeLast)/1000,0,.105);timeLast=now;
+ if(mode==='lobby'&&!document.hidden&&now-studioTime>(gl?32:65)){
+  let delta=min(.08,(now-studioTime)/1000);studioTime=now;lobbyFrame(delta)
+ }
  if(mode==='live'||mode==='drop'){
   while(dt>.000001&&['live','drop'].includes(mode)){let d=min(dt,.025);updateGame(d);dt-=d}
   buildFrame();render();drawHud()
@@ -256,7 +286,7 @@ function init(){
  let c=document.createElement('canvas').getContext('2d');c.font='90px Impact, monospace';let fw=c.measureText('STORMDROP').width;
  if(fw>485)document.body.classList.add('compact');
  for(let i=0;i<47;i++){let part=document.createElement('i');part.style.cssText='left:'+rand(0,100)+'%;bottom:'+rand(-18,50)+'%;animation-delay:-'+rand(0,8)+'s;animation-duration:'+rand(3,9)+'s;scale:'+rand(.3,1.22);$('ash').appendChild(part)}
- bind();refreshMenu();requestAnimationFrame(main)
+ initPilot();bind();refreshMenu();requestAnimationFrame(main)
 }
 init();
 
