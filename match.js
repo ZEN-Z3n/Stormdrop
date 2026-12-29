@@ -77,10 +77,14 @@ function deploy(){
   let a=me.yaw+side,p=spot(me.x+sin(a)*24,me.z+cos(a)*24);
   if(canSee(me,p)&&dist(me,p)>16){Object.assign(fighters[1],p);me.yaw=atan2(p.x-me.x,p.z-me.z);break}
  }
- for(let i=0;i<57;i++){let a=rand(0,TAU),r=rand(5,75);drops.push({...spot(r*sin(a),r*cos(a)),kind:i%3})}
  for(let p of spots)drops.push({...spot(p.x+2,p.z+3),kind:1});
  for(let home of buildings){
   drops.push({x:home.x-1.94,z:home.z,kind:1},{x:home.x+1.94,z:home.z,kind:0})
+ }
+ for(let i=0,tries=0;i<57&&tries<500;tries++){
+  let a=rand(0,TAU),r=rand(5,75),p=spot(r*sin(a),r*cos(a));
+  if(inRoof(p.x,p.z)||drops.some(item=>dist(p,item)<3.6))continue;
+  drops.push({...p,kind:i++%3})
  }
  flight={phase:'plane',time:0,target:{x:me.x,z:me.z},manual:false,roll:0};
  me.alt=51;me.x-=sin(me.yaw)*36;me.z-=cos(me.yaw)*36;
@@ -303,7 +307,7 @@ function viewCam(){
    if(obstacles.some(o=>o.h>1.58&&abs(x-o.x)<o.w+.13&&abs(z-o.z)<o.d+.13)){mul=max(.04,f-.07);break}
   }
  }
- C={x:me.x+(-s*depth+c*side)*mul,y:1.66+(height-1.66)*mul+me.alt,z:me.z+(-c*depth-s*side)*mul,yaw:a,pitch:fall?-.43:me.pitch,near:mul<.52,zoom:zoom?(stats.gun===2?1.75:1.32):1};
+ C={x:me.x+(-s*depth+c*side)*mul,y:1.66+(height-1.66)*mul+me.alt,z:me.z+(-c*depth-s*side)*mul,yaw:a,pitch:me.pitch,near:mul<.52,zoom:zoom?(gun()===weapons[2]?1.75:1.32):1};
  view()
 }
 function updateGame(dt){
