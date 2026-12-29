@@ -6,7 +6,7 @@ Time your jump over Ember Cay, glide into the gold circle for a full shield, and
 
 ## First flight
 
-- Choose Rook, Sahil or Arin in the lobby. Drag the character to rotate and click or tap to zoom in. Your selection carries into the match.
+- Choose Rook, Sahil or Arin in the lobby. Drag the character to rotate and click or tap to zoom in. Tap the vest to switch between Classic and Field gear. The running icon previews your stride. Pilot and outfit choices carry into the match.
 - Try **Warm-up** for 20 seconds of target practice. It leaves your career stats untouched.
 - In **Armory**, select a primary. You also carry a second weapon. Choose one of three landing areas on the map card and press **Deploy**.
 - Jump as the marker reaches gold. Steer into the marked circle for full shields. If you wait, the aircraft drops you automatically.
@@ -21,14 +21,14 @@ Time your jump over Ember Cay, glide into the gold circle for a full shield, and
 | Steer or move | WASD, Shift to sprint on foot | Left stick, push to the edge to sprint |
 | Aim | Drag or use Q/E and arrows | Drag the view |
 | Face the closest visible rival | C | Crosshair |
-| Fire | Hold F or left mouse button | Hold the fire button |
-| Zoom | Hold right mouse button | Aim assist is on by default |
+| Fire | Hold F or left mouse button | Hold FIRE, then slide to aim while firing |
+| Zoom | Hold right mouse button | Tap the magnifier to toggle zoom |
 | Wing Dash | Space | Wings |
 | Switch weapons | X | Swap |
 | Medkit or reload | H or R | Plus or circular arrow |
 | Pause | Esc or P | Pause button |
 
-A modern browser on a computer or touchscreen device is required. Use landscape orientation for best visibility. WebGL is recommended. A simpler canvas renderer is available when WebGL is unavailable. The game runs locally in a single tab. Sound starts after interaction. Settings and career records use local browser storage when allowed.
+A modern browser on a computer or touchscreen device is required. Both orientations work. Landscape gives the widest view. Touch controls activate automatically on phones and can be switched on in Settings. Drag in the lower left to place a temporary stick. Your other thumb can aim or fire at the same time. WebGL is recommended. A simpler canvas renderer is available when WebGL is unavailable. The game runs locally in a single tab. Sound starts after interaction. Settings and career records use local browser storage when allowed.
 
 ## About this build
 

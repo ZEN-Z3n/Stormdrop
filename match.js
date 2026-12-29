@@ -8,8 +8,12 @@ const weapons=[
 ];
 const lootColors=[0x55e6a0,0x44d9ff,0xffba31], lootNames=['MEDKIT','SHIELD','AMMO'];
 const names=['Rook','Vega','Nyx','Kestrel','Drift','Iris','Rio','Mica','Haze','Rune','Flint','Sage','Pulse','Koa','Sol','Nim'];
-const defaults={pilot:0,matches:0,wins:0,kos:0,xp:0,best:0,gun:0,site:2,audio:true,sens:1,assist:true,touch:navigator.maxTouchPoints>0};
+const detectedTouch=navigator.maxTouchPoints>0||!!window.matchMedia?.('(any-pointer: coarse)').matches;
+const defaults={pilot:0,rigs:[1,1,1],matches:0,wins:0,kos:0,xp:0,best:0,gun:0,site:2,audio:true,sens:1,assist:true,touch:detectedTouch};
 try{stats={...defaults,...JSON.parse(localStorage.getItem('stormdrop1')||'{}')}}catch{stats={...defaults}}
+if(!Array.isArray(stats.rigs)||stats.rigs.length!==3)stats.rigs=[1,1,1];
+if(detectedTouch&&!stats.touchManual)stats.touch=true;
+let fireId=null,fireX=0,fireY=0,zoomAmount=0,stickOrigin=null;
 const save=()=>{try{localStorage.setItem('stormdrop1',JSON.stringify(stats))}catch{}};
 const gun=()=>weapons[weaponSlots[slot]?.id??stats.gun],alive=()=>fighters.filter(a=>a.hp>0);
 let audio,noise;
@@ -31,7 +35,9 @@ function sfx(f,d=.2,v=.07,to=f,delay=0,type='sine'){
 }
 function chime(n=0){sfx(520+n,.12,.055,700+n);sfx(880+n,.21,.047,1140+n,.09)}
 function notice(str,d=2.1){toast=str;toastTime=d}
-function resetInputs(){pressed.clear();input={};jx=jz=0;lookId=stickId=null;tapFire=zoom=false;$('stick').firstElementChild.style.transform=''}
+function resetInputs(){pressed.clear();input={};jx=jz=0;lookId=stickId=fireId=null;tapFire=zoom=false;zoomAmount=0;stickOrigin=null;
+ $('scopeBtn').setAttribute('aria-pressed','false');
+ $('stick').style.transform='';$('stick').classList.remove('engaged','sprint');$('fireBtn').classList.remove('engaged');$('stick').firstElementChild.style.transform=''}
 function spot(x,z){
  for(let i=0;i<160;i++){
   let a=rand(0,TAU),r=i*.12,X=x+r*sin(a),Z=z+r*cos(a);
@@ -41,7 +47,7 @@ function spot(x,z){
 }
 function spawn(id,loc){
  let p=spot(loc.x,loc.z);
- return {...p,id,name:names[id],human:id===0,hp:id===0?100:82,shield:id===0?40:8,med:2,alt:id===0?31:0,yaw:atan2(-p.x,-p.z),pitch:-.12,phase:0,walk:0,boost:0,dash:0,cd:rand(.4,1.9),flash:0,ammo:gun().mag,reserve:gun().mag*4,ko:0,reloading:0,heal:0,think:0,goal:null,enemy:null,strafe:rand(-1,1),stuck:0,turn:1,coat:pick([0xb43940,0x94355c,0x7d3059,0xd74a27]),seen:0}
+ return {...p,id,name:names[id],human:id===0,hp:id===0?100:82,shield:id===0?40:8,med:2,alt:id===0?31:0,yaw:atan2(-p.x,-p.z),pitch:-.12,phase:0,walk:0,strideX:0,strideZ:1,fast:0,impact:0,bank:0,aim:0,boost:0,dash:0,cd:rand(.4,1.9),flash:0,ammo:gun().mag,reserve:gun().mag*4,ko:0,reloading:0,heal:0,think:0,goal:null,enemy:null,strafe:rand(-1,1),stuck:0,turn:1,coat:pick([0xb43940,0x94355c,0x7d3059,0xd74a27]),seen:0}
 }
 function practice(){
   deploy();drill=true;me.alt=0;me.x=0;me.z=-4;me.yaw=0;
@@ -50,7 +56,7 @@ function practice(){
    let a=(f.id-1)*TAU/8;Object.assign(f,spot(13*sin(a),13*cos(a)-4));f.strafe=f.id*PI/4
   }
   ring.r=92;mode='live';document.body.dataset.mode='live';document.body.dataset.flight='';
-  notice(stats.touch?'Tap target, then hold fire':'Press C to lock, then hold F',3);viewCam()
+  notice(stats.touch?'Drag to aim  /  Hold FIRE':'Press C to lock, then hold F',3);viewCam()
 }
 function finishPractice(){
   mode='end';resetInputs();$('playing').hidden=true;chime();
@@ -134,11 +140,11 @@ function flyIn(dt){
  }
  me.x=X;me.z=Z;me.phase+=dt;
  if(me.alt<=0){
-  me.x=f.safe.x;me.z=f.safe.z;
+  me.x=f.safe.x;me.z=f.safe.z;me.impact=1;
   let ace=f.manual&&dist(me,f.target)<5.5;
   if(ace){me.shield=75;chime(400)}
   mode='live';document.body.dataset.mode='live';document.body.dataset.flight='';
-  notice(ace?'BULLSEYE   /   Full shield':stats.touch?'Tap target, then hold fire':'C to lock   /   Hold F to fire',3);
+  notice(ace?'BULLSEYE   /   Full shield':stats.touch?'Drag to aim  /  Hold FIRE':'C to lock   /   Hold F to fire',3);
   sfx(100,.32,.25,33)
  }
 }
@@ -160,8 +166,17 @@ function move(a,dx,dz,dt){
  let d=hypot(a.x,a.z),edge=min(81,shore(atan2(a.x,a.z))-5);
  if(d>edge){a.x*=edge/d;a.z*=edge/d}
  let l=hypot(a.x-x,a.z-z);
- if(l>.0001){let dir=atan2(a.x-x,a.z-z)-a.yaw;a.travel=(a.travel||0)+angle(dir-(a.travel||0))*min(1,dt*16)}
- a.walk=lerp(a.walk,clamp(l/dt/3,0,1),min(1,dt*17));a.phase+=l*1.81;
+ const vel=l/dt,moving=clamp(vel/2.8,0,1);
+ // Resolve real displacement in body space so strafing, reversing and wall contact share the same gait.
+ if(l>.0001){
+  const sx=(a.x-x)/l,sz=(a.z-z)/l,ux=sx*cos(a.yaw)-sz*sin(a.yaw),uz=sx*sin(a.yaw)+sz*cos(a.yaw);
+  const smooth=a.walk<.08?1:1-Math.exp(-17*dt);
+  a.strideX=lerp(a.strideX,ux,smooth);a.strideZ=lerp(a.strideZ,uz,smooth)
+ }
+ a.walk=lerp(a.walk,moving,1-Math.exp(-18*dt));
+ a.fast=lerp(a.fast,clamp((vel-5)/4.1,0,1),1-Math.exp(-10*dt));
+ a.bank=lerp(a.bank,-a.strideX*moving*(.37+.49*a.fast),1-Math.exp(-9*dt));
+ if(a.boost<=0)a.phase+=min(17.3*dt,l*lerp(2.59,1.87,a.fast));
  return l
 }
 function enemyList(a){return fighters.filter(b=>b!==a&&b.hp>0)}
@@ -268,6 +283,9 @@ function control(dt){
  if(me.boost>0&&!x&&!z)z=1;
  let firing=input.fire||input.mouse||key('KeyF')||tapFire||input.buffer>0;
  if(input.buffer>0)input.buffer-=dt;
+ me.aim=lerp(me.aim,(firing||zoom)?1:0,1-Math.exp(-19*dt));
+ me.impact=max(0,me.impact-dt*2.62);
+ zoomAmount=lerp(zoomAmount,zoom?1:0,1-Math.exp(-19*dt));
  let speed=(me.boost>0?23:me.heal>0?3.4:zoom?4.2:key('ShiftLeft')||hypot(jx,jz)>.86?9.3:6.7)/max(1,hypot(x,z));
  move(me,(x*cos(me.yaw)+z*sin(me.yaw))*speed,(z*cos(me.yaw)-x*sin(me.yaw))*speed,dt);
  if(me.boost>0)me.alt=max(0,.65*sin(me.boost*PI/.38));else me.alt=0;
@@ -292,7 +310,11 @@ function control(dt){
 }
 function viewCam(){
  let a=me.yaw,s=sin(a),c=cos(a),fall=mode==='drop'||mode==='paused'&&prior==='drop';
- let depth=fall?8.9:zoom?2.14:3.74,side=fall?0:zoom?.56:.736,height=fall?5.8:zoom?1.85:2.165;
+ let depth=lerp(3.74,2.14,zoomAmount),side=lerp(W<H?.51:.736,W<H?.32:.56,zoomAmount),height=lerp(2.165,1.85,zoomAmount);
+ if(!fall){
+  height-=.118*sin(me.impact*PI)*me.impact;
+  height+=.015*me.walk*cos(me.phase*2)*(1-zoomAmount)
+ }
  if(fall){
   const plane=flight.phase==='plane',dive=flight.phase==='dive';
   const n=clamp(flight.time/.62,0,1),level=clamp(me.alt/9,0,1);
@@ -309,7 +331,7 @@ function viewCam(){
    if(obstacles.some(o=>o.h>1.58&&abs(x-o.x)<o.w+.13&&abs(z-o.z)<o.d+.13)){mul=max(.04,f-.07);break}
   }
  }
- C={x:me.x+(-s*depth+c*side)*mul,y:1.66+(height-1.66)*mul+me.alt,z:me.z+(-c*depth-s*side)*mul,yaw:a,pitch:me.pitch,near:mul<.52,zoom:zoom?(gun()===weapons[2]?1.75:1.32):1};
+ C={x:me.x+(-s*depth+c*side)*mul,y:1.66+(height-1.66)*mul+me.alt,z:me.z+(-c*depth-s*side)*mul,yaw:a,pitch:me.pitch,near:mul<.52,zoom:lerp(1,gun()===weapons[2]?1.75:1.32,zoomAmount)};
  view()
 }
 function updateGame(dt){

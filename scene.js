@@ -8,7 +8,7 @@ let gl,program,buffer,fallback,staticGeo,dynamicGeo,vertices=new Float32Array(36
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,n)=>[a[0]*n,a[1]*n,a[2]*n],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>mul(a,1/(hypot(...a)||1));
 function view(){
  let s=sin(C.yaw),c=cos(C.yaw),v=sin(C.pitch),w=cos(C.pitch);
- right=[c,0,-s];up=[-s*v,w,-c*v];forward=[s*w,v,c*w];F=H*(W/H<1?.71:.88)*(C.zoom||1);
+ right=[c,0,-s];up=[-s*v,w,-c*v];forward=[s*w,v,c*w];F=H*(W/H<1?clamp(.95*W/H,.505,.79):.88)*(C.zoom||1);
 }
 function project(x,y,z){
  const v=[x-C.x,y-C.y,z-C.z],d=dot(v,forward);
@@ -71,17 +71,18 @@ function setupAtlas(name,index){
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  const img=new Image();atlasImages.push(img);
  img.onload=()=>{
-  let c=document.createElement('canvas');c.width=c.height=gl.getParameter(gl.MAX_TEXTURE_SIZE)>=2048?2048:1024;
+  let c=document.createElement('canvas');c.width=c.height=gl.getParameter(gl.MAX_TEXTURE_SIZE)>=2048&&(!stats.touch||(navigator.deviceMemory||4)>=4)?2048:1024;
   let ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,c.width,c.width);
   gl.activeTexture(gl.TEXTURE0+index);gl.bindTexture(gl.TEXTURE_2D,handle);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);atlasReady[index]=true;if(atlasReady.every(Boolean))document.body.classList.add("ready")
  };
+ img.onerror=()=>document.body.classList.add('ready');
  img.src=name;
 }
 function bakeSun(){
- const dim=min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+ const dim=min(stats.touch?1024:2048,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
  const shadow=gpuProgram('attribute vec3 p; varying float h; void main(){h=(p.y+3.)/34.;gl_Position=vec4((p.xz-p.y*vec2(.80,.49))/96.,1.-h*2.,1.);}',
  'precision highp float;varying float h;void main(){gl_FragColor=vec4(floor(h*255.)/255.,fract(h*255.),0.,1.);}');
  let frame=gl.createFramebuffer(),depth=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
@@ -97,7 +98,7 @@ function bakeSun(){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(frame);gl.deleteRenderbuffer(depth);gl.deleteProgram(shadow)
 }
 function initRenderer(){
- gl=world.getContext('webgl',{alpha:true,antialias:true,powerPreference:'high-performance',premultipliedAlpha:false});
+ gl=world.getContext('webgl',{alpha:true,antialias:!stats.touch,powerPreference:'high-performance',premultipliedAlpha:false});
  if(!gl){fallback=world.getContext('2d');document.body.classList.add('ready');return}
  let vs=`precision highp float;
  attribute vec3 p,col,tex;uniform float shadowPass;uniform vec3 eye,rt,up,fw;uniform vec2 scale;
