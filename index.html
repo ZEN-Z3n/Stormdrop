@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>STORMDROP • Ember Cay</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101720">
+<meta name="description" content="Drop into Ember Cay against 15 bots. Dash through the storm and be the last pilot standing. A free single-player browser battle royale.">
+<link rel="stylesheet" href="look.css">
+<link rel="preload" as="image" href="airstrip.webp">
+</head>
+<body data-mode="lobby">
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="wings" viewBox="0 0 60 52"><path fill="currentColor" stroke="none" d="M0 1L24 10 30 20 36 10 60 1 52 14 40 19 30 36 20 19 8 14Z M8 19L18 23 30 41 42 23 52 19 46 30 30 51 14 30Z M26 4L36 4 30 13Z"/></symbol>
+<symbol id="sound1" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2Z"/><path d="M15.5 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+<symbol id="sound0" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2Z"/><path d="M16 9l6 6m-6 0 6-6"/></symbol>
+<symbol id="screen" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+<symbol id="cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M10 2h4l.65 2.6 2.3.97 2.4-1.2 2.1 3.64-1.96 2 .32 2.9 2.09 1.53-1.63 3.8-2.75-.29-2.2 1.54-.27 2.5h-5l-.47-2.5-2.3-1.54-2.68.4L2.4 14.5l2.07-1.8.16-2.65-2.1-2.03 2.17-3.65 2.6 1.15 2.17-.8Z"/></symbol>
+<symbol id="box" viewBox="0 0 24 24"><path d="M3 8l3-4h12l3 4v12H3ZM3 9h18M7 9v11m10-11v11m-7-7h4"/></symbol>
+<symbol id="stats" viewBox="0 0 24 24"><path d="M3 20v-8h4v8zm7 0V4h4v16zm7 0V9h4v11Z"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M4 3h16v18H4ZM8 3v18m3-13h5m-5 4h4"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 22Q4 12 4 9a8 8 0 0 1 16 0q0 3-8 13Z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+<symbol id="para" viewBox="0 0 36 36"><path d="M2 17a16 15 0 1 1 32 0Q30 13 26 17Q18 13 10 17Q6 13 2 17ZM10 17Q10 5 18 2Q26 6 26 17M2 17l14 13h4l14-13M10 17l7 13m9-13-7 13M15 31h6v3h-6Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" d="M7 4v16m10-16v16"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 0v7m0 10v7M0 12h7m10 0h7"/></symbol>
+<symbol id="reload" viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1 1 9M4 3v6h6"/></symbol>
+<symbol id="heal" viewBox="0 0 24 24"><path fill="currentColor" d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z"/></symbol>
+<symbol id="shoot" viewBox="0 0 24 24"><path d="M3 15l6 6 10-10 2-8-8 2ZM11 7l6 6M5 13l6 6M13 5l6 6"/></symbol>
+</defs></svg>
+<div id="backdrop"></div><canvas id="world"></canvas><canvas id="hud" aria-label="Ember Cay battle"></canvas>
+<main id="lobby">
+ <div id="poster"></div><div id="ash"></div>
+ <header><div class="profile"><i><svg><use href="#wings"/></svg></i><div><strong>ROOK <em id="level">LV 01</em></strong><div class="rail"><span id="xp"></span></div></div></div>
+ <nav><button id="mute" aria-label="Toggle sound" title="Sound"><svg><use href="#sound1"/></svg></button><button id="expand" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#screen"/></svg></button><button id="settings" title="Settings" aria-label="Settings"><svg><use href="#cog"/></svg></button></nav></header>
+ <section id="wordmark"><div class="eyebrow"><b></b>ISLAND ROYALE</div>
+ <h1>STORM<span>DROP</span></h1></section>
+ <div class="menu"><button id="gear"><svg><use href="#box"/></svg>Armory</button><button id="career"><svg><use href="#stats"/></svg>Career</button><button id="guide"><svg><use href="#book"/></svg>Field guide</button></div>
+ <footer><span></span><b>Ember Cay</b><small> / </small><button id="warm"><svg><use href="#target"/></svg> Warm-up &nbsp;20s</button></footer>
+ <aside>
+  <button id="landing"><canvas id="mapCard" width="510" height="185"></canvas><span><small>SOLO &nbsp; / &nbsp; 15 BOTS</small><strong id="location">South Camp</strong></span><svg><use href="#pin"/></svg></button>
+  <button class="gold" id="deploy"><svg><use href="#para"/></svg>DEPLOY<i></i></button>
+ </aside>
+</main>
+<div id="playing" hidden>
+ <button id="jumpBtn" class="gold"><svg><use href="#para"/></svg>Jump</button>
+ <button id="swapBtn" aria-label="Swap weapon">SWAP</button>
+ <button id="pauseGame" aria-label="Pause game" title="Pause"><svg><use href="#pause"/></svg></button>
+ <div id="touchKeys"><div id="stick"><i></i></div>
+ <button id="healBtn" aria-label="Use medkit"><svg><use href="#heal"/></svg><span id="medCount"></span></button>
+ <button id="boostBtn" aria-label="Wing dash"><svg><use href="#wings"/></svg></button>
+ <button id="reloadBtn" aria-label="Reload"><svg><use href="#reload"/></svg></button>
+ <button id="lockBtn" aria-label="Face nearest enemy"><svg><use href="#target"/></svg></button>
+ <button id="fireBtn" aria-label="Fire"><svg><use href="#shoot"/></svg></button>
+ </div>
+</div>
+<div id="overlay" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="title"><button id="close" aria-label="Close">×</button><div id="overtitle"></div><h2 id="title"></h2><div id="body"></div><div id="actions"></div></section></div>
+<script src="scene.js"></script><script src="actors.js"></script><script src="match.js"></script><script src="play.js"></script></body></html>
