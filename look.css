@@ -154,7 +154,7 @@ body:not([data-flight="plane"]) #jumpBtn,body[data-mode="drop"] #touchKeys butto
 
 
 /* Pilot carousel */
-body[data-mode=lobby] #backdrop{background:#71513b url('runway.jpg') center center/cover no-repeat}
+body[data-mode=lobby] #backdrop{background:#321a13 url('airfield.jpg') center center/cover no-repeat}
 body[data-mode=lobby] #world{display:block!important;pointer-events:none}
 body[data-mode=lobby] #backdrop:after{content:"";position:absolute;width:min(55vw,105vh);height:10%;left:50%;bottom:0;transform:translateX(-50%);background:radial-gradient(ellipse at center,#130f09c9 0%,#19120c85 24%,transparent 67%)}
 #lobby{background:transparent}
@@ -353,7 +353,12 @@ body.boss-shell > :not(#mobileShell):not(script):not(.symbols){display:none!impo
 #lobby[data-pilot="1"]{--hero:url('sahil-elite.jpg')}
 #lobby[data-pilot="2"]{--hero:url('arin-elite.jpg')}
 #lobby.cinematic{background:#241a19 var(--hero) center/cover no-repeat}
+#lobby.preview-wait:after{content:'LOADING 3D…';position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);font-size:13px;letter-spacing:.1em;font-weight:800;padding:12px 15px;color:#ffd478;background:#17120fe0;pointer-events:none}
+#lobby.cinematic #turntable{display:none;pointer-events:none}
 #lobby.cinematic #poster{display:block;background:var(--hero) center/auto 100% no-repeat;mask-image:none}
+#lobby.cinematic.portrait-detail #poster{background-size:auto 193%;background-position:50% 6%;mask-image:none}
+#kitRow #portraitZoom[aria-pressed=true],#kitRow #previewRun[aria-pressed=true]{border-color:#efbd61;background:#6e390f;color:#fff}
+html,body,#mobileShell,#mobileGame{overscroll-behavior:none}
 #lobby.cinematic:before{background:linear-gradient(90deg,#140c0a85,transparent 36%,transparent 68%,#0f0a0a55),linear-gradient(0deg,#12090996,transparent 23%,transparent 92%,#11101a26)}
 @media(min-aspect-ratio:16/9){
  #lobby.cinematic #poster{mask-image:linear-gradient(90deg,transparent calc(50% - 88.8vh),black calc(50% - 69vh),black calc(50% + 69vh),transparent calc(50% + 88.8vh))}
@@ -393,6 +398,7 @@ body.boss-shell > :not(#mobileShell):not(script):not(.symbols){display:none!impo
 }
 @media(max-aspect-ratio:4/5){
  #lobby.cinematic #poster{background-size:auto 76%;background-position:center 25%;mask-image:linear-gradient(transparent,black 12%,black 55%,transparent 82%)}
+ #lobby.cinematic.portrait-detail #poster{background-size:auto 137%;background-position:50% 0;mask-image:linear-gradient(#000 47%,transparent 78%)}
  #lobby.cinematic{background:#181310}#wordmark #chooseMode{display:flex}
  #panel .fader{font-size:13px;grid-template-columns:1.2fr 1fr 37px;gap:6px}
 }

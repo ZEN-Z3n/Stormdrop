@@ -1,12 +1,23 @@
 'use strict';
-let safeL=0,safeR=0,safeT=0,safeB=0,renderBudget=1,loadTime=0,loadFrames=0;
+let safeL=0,safeR=0,safeT=0,safeB=0;
+// Graphics are chosen separately from pointer type. A touch must never resize
+// a live drawing buffer, request a different model, or change texture detail.
+function renderScale(){
+ const cap=stats.hd?(handheld()?1520000:2450000):760000;
+ return min(dp,Math.sqrt(cap/(W*H)))
+}
 function resize(){
  if(stats.touch&&(W!==innerWidth||abs(H-innerHeight)>120)&&(mode==='live'||mode==='drop'))resetInputs();
  const css=window.getComputedStyle?.(document.body);
  [safeL,safeR,safeT,safeB]=['left','right','top','bottom'].map(k=>parseFloat(css?.getPropertyValue('--inset-'+k))||0);
  W=innerWidth;H=innerHeight;dp=min(devicePixelRatio||1,2,Math.sqrt(2900000/W/H));
- let s=min(dp,Math.sqrt((stats.touch?980000*renderBudget:1650000)/W/H));
- world.width=Math.round(W*s);world.height=Math.round(H*s);hud.width=Math.round(W*dp);hud.height=Math.round(H*dp);ui.setTransform(dp,0,0,dp,0,0);
+ const s=renderScale();
+ for(const [canvas,scale] of [[world,s],[hud,dp]]){
+  const w=max(1,Math.round(W*scale)),h=max(1,Math.round(H*scale));
+  if(canvas.width!==w)canvas.width=w;
+  if(canvas.height!==h)canvas.height=h
+ }
+ ui.setTransform(dp,0,0,dp,0,0);
  if(me)viewCam()
 }
 function paintMap(c,x,y,r,live){
@@ -168,6 +179,7 @@ function closePanel(){
  $('overlay').hidden=true;document.activeElement?.blur();$('lobby').inert=false
 }
 function showPanel(kicker,title,body,buttons,exit,canClose=true){
+ stopOrbit();
  $('lobby').inert=true;$('overlay').hidden=false;$('overtitle').textContent=kicker;$('title').textContent=title;
  $('body').innerHTML=body;$('actions').replaceChildren();$('close').hidden=!canClose;$('close').onclick=exit;
  for(let [name,fn,kind] of buttons){let b=document.createElement('button');b.className=kind||'gold';b.textContent=name;b.onclick=fn;$('actions').appendChild(b)}
@@ -187,20 +199,21 @@ function career(){
  showPanel(pilots[stats.pilot].toUpperCase()+'  /  DEVICE RECORD','Career',summary([[stats.matches,'Matches'],[stats.wins,'Wins'],[stats.kos,'Knockouts'],[stats.best||'–','Best KOs']])+'<p><b>'+stats.xp+' XP</b> earned. Career level '+(1+floor(stats.xp/500))+'. '+(stats.cleared||0)+' Boss Orders completed. You level up every 500 XP. Match results stay in this browser.</p>',[['Back',closePanel]],closePanel)
 }
 function settings(back=closePanel){
- const toggles=['audio','pulse','assist','touch'];
+ const toggles=['audio','pulse','assist','touch','hd'];
  const done=()=>{endPreview();mix.clearVoice();back()};
- const controls=toggles.map((s,i)=>'<div class="option">'+['Sound','Boss signals & heartbeat','Aim assist','Touch controls'][i]+'<button id="'+s+'Opt">'+(stats[s]?'ON':'OFF')+'</button></div>').join('');
+ const controls=toggles.map((s,i)=>'<div class="option">'+['Sound','Boss signals & heartbeat','Aim assist','Touch controls','HD graphics'][i]+'<button id="'+s+'Opt">'+(stats[s]?'ON':'OFF')+'</button></div>').join('');
  showPanel('PREFERENCES','Settings',mixPanel()+controls+hostPanel+'<label class="option">Look sensitivity <input id="sens" type="range" min="0.35" step="0.05" max="2.1" value="'+stats.sens+'"></label>',[['Done',done]],done);
  setupMixer();setupHost();
  $('sens').oninput=e=>{stats.sens=Number(e.target.value);save()};
  for(const s of toggles)$(s+'Opt').onclick=()=>{
   stats[s]=!stats[s];silenceRadio();
-  if(s==='touch'){stats.touchManual=true;resize()}
+  if(s==='touch')stats.touchManual=true;
+  if(s==='hd'||s==='touch')resize()
   refreshMenu();soundOn();sfx(700);$(s+'Opt').textContent=stats[s]?'ON':'OFF'
  }
 }
 function guide(back=closePanel){
- showPanel('EMBER CAY  /  SOLO','Field guide','<p><b>Be the last pilot standing.</b> Choose a landing zone and a weapon before deploying against 15 bots. Stay inside the shrinking blue circle.</p>'+radioHelp+'<p><b>Outfits</b> &nbsp; Tap the vest for Classic or tactical gear. All three tactical outfits have cinematic portraits. Tap 3D or drag the hero to inspect the playable model. LV 99 is a showcase badge for tactical outfits. Career XP stays separate. Tap the runner to preview movement, drag to turn your pilot and tap the magnifier to zoom.</p><p><b>Boss Radio</b> · The equalizer toggles music and announcements. Choose Match mode using the button above the title. Settings lets you load personal audio tracks and adjust levels. A direct head hit deals double damage. Get two KOs within five seconds for a double KO.</p><p><b>Precision drop</b> &nbsp; Press Space or tap Jump as the marker reaches gold. Steer with WASD or the stick. Jump manually and land inside the gold circle for a full shield. Miss the jump and your pilot exits automatically.</p><p><b>Desktop</b> · WASD to move, Shift to sprint. Drag to look or use Q and E. Hold left click or F to fire, right click to zoom. C faces the nearest visible rival. X swaps weapons, R reloads, H heals and Esc pauses.</p><p><b>Touch</b> · Drag the left stick to walk or push to the edge to sprint. Swipe the right side to aim. Hold FIRE and slide to track a rival as you shoot. Tap the crosshair to turn to a rival or the magnifier to zoom. Tap the circular arrow to reload, + to heal and Swap to change weapons. Enable Touch controls in Settings if needed.</p><p><b>Wing Dash</b> · Press Space or tap the wings. A knockout instantly recharges your dash. Walk over green, blue and gold crates for medkits, armor and ammo.</p><p>Use a modern browser on phone or computer. Landscape view recommended.</p>',[['Got it',back]],back)
+ showPanel('EMBER CAY  /  SOLO','Field guide','<p><b>Be the last pilot standing.</b> Choose a landing zone and a weapon before deploying against 15 bots. Stay inside the shrinking blue circle.</p>'+radioHelp+'<p><b>Outfits</b> &nbsp; Tap the vest for Classic or tactical gear. All three tactical outfits have cinematic portraits. Select 3D View to inspect the playable model, then Hero Art to return. LV 99 is a showcase badge for tactical outfits. Career XP stays separate. Use the runner for a 3D movement preview. Drag to rotate only in 3D. The magnifier zooms the current view.</p><p><b>Boss Radio</b> · The equalizer toggles music and announcements. Choose Match mode using the button above the title. Settings lets you load personal audio tracks and adjust levels. A direct head hit deals double damage. Get two KOs within five seconds for a double KO.</p><p><b>Precision drop</b> &nbsp; Press Space or tap Jump as the marker reaches gold. Steer with WASD or the stick. Jump manually and land inside the gold circle for a full shield. Miss the jump and your pilot exits automatically.</p><p><b>Desktop</b> · WASD to move, Shift to sprint. Drag to look or use Q and E. Hold left click or F to fire, right click to zoom. C faces the nearest visible rival. X swaps weapons, R reloads, H heals and Esc pauses.</p><p><b>Touch</b> · Drag the left stick to walk or push to the edge to sprint. Swipe the right side to aim. Hold FIRE and slide to aim. Lifting your finger keeps the view in place. Tap the crosshair to turn to a rival or the magnifier to zoom. Tap the circular arrow to reload, + to heal and Swap to change weapons. Enable Touch controls in Settings if needed.</p><p><b>Wing Dash</b> · Press Space or tap the wings. A knockout instantly recharges your dash. Walk over green, blue and gold crates for medkits, armor and ammo.</p><p>HD graphics keep the same resolution as you play. Turn HD off in Settings if your device needs a lighter workload. Landscape view recommended.</p>',[['Got it',back]],back)
 }
 let prior='live';
 function pause(){
@@ -210,8 +223,8 @@ function pauseMenu(){
  showPanel(drill?'TARGET PRACTICE':'EMBER CAY','Paused','<p>'+gun().name+' &nbsp; / &nbsp; '+alive().length+' alive &nbsp; / &nbsp; '+me.ko+' KOs</p><div class="cols"><button class="choice" id="controls">Field guide</button><button class="choice" id="prefs">Settings</button></div>',[['Resume',resume],['Leave match',lobby,'ghost']],resume);
  $('controls').onclick=()=>guide(pauseMenu);$('prefs').onclick=()=>settings(pauseMenu)
 }
-function resume(){closePanel();mode=prior;$('playing').hidden=false;timeLast=performance.now();soundOn();mix.resume()}
-function lobby(){mix.reset();silenceRadio();mode='lobby';document.body.dataset.mode=mode;closePanel();resetInputs();$('playing').hidden=true;$('lobby').hidden=false;refreshMenu()}
+function resume(){if(restored)return;closePanel();mode=prior;$('playing').hidden=false;timeLast=performance.now();soundOn();mix.resume()}
+function lobby(){resetPreview();mix.reset();silenceRadio();mode='lobby';document.body.dataset.mode=mode;closePanel();resetInputs();$('playing').hidden=true;$('lobby').hidden=false;refreshMenu()}
 function endMatch(by){
  if(mode!=='live')return;
  mode='end';resetInputs();$('playing').hidden=true;
@@ -273,15 +286,57 @@ function launchMobile(){
   if(window.matchMedia?.('(display-mode: standalone)').matches&&screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});
  }catch(e){}
 }
+function captureTouch(node,id){
+ try{node.setPointerCapture(id)}catch{} // Window handlers also release interrupted drags.
+}
+// Hold a requested start until the texture uploads have completed. No
+// flight timer or enemy round runs under a loading overlay.
+let restored=false,textureTimer=0,allowEarlyStart=false;
+function readyForMatch(launch){
+ if(allowEarlyStart||(!loadingTextures&&!assetErrors.length&&!restored))return true;
+ const clear=()=>{afterLoad=null;clearTimeout(textureTimer);closePanel()};
+ const cancel=()=>{clear();if(mode==='end')lobby()};
+ const proceed=()=>{
+  if(restored)return;
+  clear();allowEarlyStart=true;
+  try{launch();if(document.hidden)pause()}finally{allowEarlyStart=false}
+ };
+ const retry=()=>{retryMaterials();readyForMatch(launch)};
+ const complete=()=>{
+  clearTimeout(textureTimer);
+  if(!assetErrors.length){proceed();return}
+  showPanel('EMBER CAY','Missing textures','<p>Some graphics could not load. Retry for full detail or play with simpler graphics.</p>',[['Retry',retry],['Play anyway',proceed,'ghost'],['Cancel',cancel,'ghost']],cancel)
+ };
+ if(!loadingTextures&&!restored){complete();return false}
+ showPanel('EMBER CAY','Preparing the island','<p>Loading pilot gear and island textures…</p>',[['Cancel',cancel,'ghost']],cancel);
+ afterLoad=complete;
+ clearTimeout(textureTimer);
+ textureTimer=setTimeout(()=>{
+  if(afterLoad!==complete||restored)return;
+  showPanel('EMBER CAY','Still loading','<p>Waiting for graphics. You can start now and let them finish loading in the match.</p>',[['Start now',proceed],['Cancel',cancel,'ghost']],cancel)
+ },10500);
+ return false
+}
 function bind(){
+ world.addEventListener?.('webglcontextlost',event=>{
+  event.preventDefault();textureGeneration++;restored=true;stopOrbit();pause()
+ });
+ world.addEventListener?.('webglcontextrestored',()=>{
+  restored=false;initRenderer();resize();studioTime=-100
+ });
  let buttons={radio:setRadio,hudRadio:setRadio,chooseMode:ordersPanel,warm:practice,gear:armory,landing:chooseDrop,guide:()=>guide(),career,settings:()=>settings(),mute:()=>{stats.audio=!stats.audio;refreshMenu();soundOn();sfx(440)},expand:expandGame,deploy,pauseGame:pause};
  Object.entries(buttons).forEach(([id,f])=>{$(id).onclick=()=>{soundOn();sfx(470,.08,.039,270);f()}});
  $('outfit').onclick=()=>{
-  stats.rigs[stats.pilot]=1-stats.rigs[stats.pilot];refreshMenu();soundOn();sfx(475,.14,.065,820);
-  spin=.11
+  resetPreview();stats.rigs[stats.pilot]=1-stats.rigs[stats.pilot];refreshMenu();soundOn();sfx(475,.14,.065,820);
  };
  $('previewRun').onclick=()=>{
-  runPreview=!runPreview;if(runPreview){closeUp=false;inspect=true}syncPortrait();$('previewRun').setAttribute('aria-pressed',String(runPreview));
+  stopOrbit();
+  if(runPreview){
+   runPreview=false;if(returnToArt)resetPreview()
+  }else{
+   returnToArt=heroArt();runPreview=true;closeUp=false;portraitFactor=0
+  }
+  syncPortrait();
   soundOn();sfx(runPreview?510:330,.12,.054,runPreview?750:298)
  };
  $('jumpBtn').onclick=()=>{jump();$('jumpBtn').blur()};
@@ -299,10 +354,10 @@ function bind(){
   e.preventDefault();
   let b=stick.getBoundingClientRect(),r=b.width*.5,cx=b.left+r,cy=b.top+r;
   let x=floating?clamp(e.clientX,r+5,W*.47):cx,y=floating?clamp(e.clientY,H*.44,H-r-45):cy;
-  stickId=e.pointerId;stickOrigin={x,y,r};
+  stickId=e.pointerId;stickOrigin={x:floating?e.clientX:x,y:floating?e.clientY:y,r};
   stick.style.transform='translate('+(x-cx)+'px,'+(y-cy)+'px)';
   stick.classList.add('engaged');
-  e.currentTarget.setPointerCapture(stickId);stickMove(e)
+  captureTouch(e.currentTarget,stickId);stickMove(e)
  }
  function stickMove(e){
   if(stickId!==e.pointerId||!stickOrigin)return;
@@ -327,9 +382,9 @@ function bind(){
  fire.onpointerdown=e=>{
   if(fireId!==null||mode!=='live')return;
   e.preventDefault();fireId=e.pointerId;fireX=e.clientX;fireY=e.clientY;
-  fire.setPointerCapture(fireId);fire.classList.add('engaged');
+  captureTouch(fire,fireId);fire.classList.add('engaged');
   input.fire=true;tapFire=true;
-  if(stats.assist&&!aimAt&&!zoom)snap()
+  // Only the dedicated crosshair button requests a snap.
  };
  fire.onpointermove=e=>{
   if(e.pointerId!==fireId||mode!=='live')return;
@@ -344,8 +399,10 @@ function bind(){
    setStick(e,true);return
   }
   if(mode!=='live')return;
-  e.preventDefault();if(e.button===2)zoom=true;
-  if(lookId!==null)return;lookId=e.pointerId;hud.setPointerCapture(e.pointerId);grabX=e.clientX;grabY=e.clientY;
+  e.preventDefault();if(lookId!==null)return;
+  input.rightButton=e.button===2;
+  if(input.rightButton)zoom=true;
+  lookId=e.pointerId;captureTouch(hud,e.pointerId);grabX=e.clientX;grabY=e.clientY;
   if(e.pointerType==='mouse'&&e.button===0){input.mouse=true;input.downTime=performance.now()}
  };
  hud.onpointermove=e=>{
@@ -355,15 +412,24 @@ function bind(){
  };
  function lookEnd(e){
   if(e.pointerId===stickId){stickEnd(e);return}
-  if(e.button===2)zoom=false;if(e.pointerId!==lookId)return;
+  if(e.pointerId!==lookId)return;
+  if(input.rightButton)zoom=false;input.rightButton=false;
   if(e.type==='pointerup'&&input.mouse&&performance.now()-input.downTime<110)tapFire=true;
   lookId=null;input.mouse=false
  }
  hud.onpointerup=hud.onpointercancel=hud.onlostpointercapture=lookEnd;
- window.addEventListener('pointerup',e=>{if(e.button===2)zoom=false});
+ // Release just the lifted thumb even if a browser cancels capture during rotation.
+ function finishPointer(e){
+  if(e.pointerId===fireId)fire.onpointerup(e);
+  if(e.pointerId===stickId)stickEnd(e);
+  if(e.pointerId===lookId)lookEnd(e);
+  if(orbitDrag?.id===e.pointerId)stopOrbit()
+ }
+ window.addEventListener('pointerup',finishPointer);
+ window.addEventListener('pointercancel',finishPointer);
  window.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'&&!stats.touch&&!stats.touchManual){
-   stats.touch=true;document.body.classList.add('touch');save();resize()
+   stats.touch=true;document.body.classList.add('touch');save()
   }
  },true);
 
@@ -392,70 +458,84 @@ function bind(){
   if(code==='KeyC')snap();if(code==='Space')dash();if(code==='KeyH')heal();if(code==='KeyR')reload();if(code==='KeyF')input.buffer=.15
  });
  addEventListener('keyup',e=>pressed.delete(codeFor(e)));
- window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden){endPreview();mix.clearVoice();silenceRadio();pause()}mix.sync()});
+ window.addEventListener('blur',()=>{stopOrbit();pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden){stopOrbit();endPreview();mix.clearVoice();silenceRadio();pause()}mix.sync()});
  window.addEventListener('resize',resize);
 }
-let inspect=false;
+// Hero artwork stays selected until the player explicitly opens the 3D viewer.
+// Classic has no separate poster. Gestures in either mode never change outfits.
+let inspect=false,runPreview=false,runBlend=0,runTime=0;
+let poseAngle=.23,closeUp=false,portraitFactor=0,studioTime=-100;
+let orbitDrag=null,returnToArt=false;
 function elitePilot(){return stats.rigs[stats.pilot]===1}
+function heroArt(){return elitePilot()&&!inspect&&!runPreview}
+function stopOrbit(){orbitDrag=null}
+function resetPreview(){
+ stopOrbit();inspect=false;runPreview=false;returnToArt=false;
+ closeUp=false;portraitFactor=runBlend=0;poseAngle=.23;studioTime=-100;
+}
 function syncPortrait(){
+ const art=heroArt(),stage=$('turntable');
  $('lobby').setAttribute('data-pilot',String(stats.pilot));
- const cinematic=elitePilot()&&!inspect&&!runPreview;
- $('lobby').classList.toggle('cinematic',cinematic);
+ $('lobby').classList.toggle('cinematic',art);
+ $('lobby').classList.toggle('preview-wait',!art&&loadingTextures);
+ $('lobby').classList.toggle('portrait-detail',art&&closeUp);
+ stage.hidden=art;
  $('view3d').hidden=!elitePilot();
- $('view3d').textContent=cinematic?'3D VIEW':'HERO ART';
- $('view3d').setAttribute('aria-pressed',String(!cinematic))
+ $('view3d').textContent=art?'3D VIEW':'HERO ART';
+ $('view3d').setAttribute('aria-pressed',String(!art));
+ $('previewRun').setAttribute('aria-pressed',String(runPreview));
+ $('portraitZoom').setAttribute('aria-pressed',String(closeUp));
+ $('portraitZoom').title=closeUp?'Full body':'Zoom pilot'
 }
 function initPilot(){
  $('view3d').onclick=()=>{
-  inspect=!inspect;
-  if(!inspect){runPreview=false;closeUp=false;$('previewRun').setAttribute('aria-pressed','false')}
-  syncPortrait()
+  const open=heroArt();
+  resetPreview();inspect=open;syncPortrait()
  };
  const stage=$('turntable');
  pilots.forEach((name,i)=>{
   let b=document.createElement('button');b.className='pilot';
   b.title='Select '+name;b.setAttribute('aria-label','Select '+name);b.style.backgroundPosition=(i*50)+'% 0%';
-  b.onclick=()=>{inspect=false;runPreview=false;closeUp=false;$('previewRun').setAttribute('aria-pressed','false');stats.pilot=i;poseAngle=.23;spin=0;refreshMenu();soundOn();chime(i*34)};
+  b.onclick=()=>{resetPreview();stats.pilot=i;refreshMenu();soundOn();chime(i*34)};
   $('lineup').appendChild(b)
  });
- let pivot=null,drag=0;
- stage.onpointerdown=e=>{inspect=true;syncPortrait();pivot=e.clientX;drag=0;stage.setPointerCapture(e.pointerId)};
- stage.onpointermove=e=>{if(pivot==null)return;let diff=e.clientX-pivot;drag+=abs(diff);poseAngle+=diff*.016;spin=diff*.008;pivot=e.clientX};
- stage.onpointerup=()=>{if(drag<5)closeUp=!closeUp;pivot=null};
- stage.onpointercancel=()=>{pivot=null};
- $('portraitZoom').onclick=()=>{inspect=true;syncPortrait();closeUp=!closeUp};
+ stage.onpointerdown=e=>{
+  if(heroArt()||mode!=='lobby'||orbitDrag||e.button!==0)return;
+  e.preventDefault();
+  orbitDrag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,moved:false};
+  captureTouch(stage,e.pointerId)
+ };
+ stage.onpointermove=e=>{
+  const g=orbitDrag;
+  if(!g||g.id!==e.pointerId||heroArt())return;
+  if(!g.moved&&hypot(e.clientX-g.x,e.clientY-g.y)<7)return;
+  g.moved=true;poseAngle=angle(poseAngle+(e.clientX-g.last)*.012);g.last=e.clientX
+ };
+ stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
+  if(orbitDrag?.id===e.pointerId)stopOrbit()
+ };
+ $('portraitZoom').onclick=()=>{stopOrbit();closeUp=!closeUp;syncPortrait()};
  if(!initialized){initRenderer();initialized=true}
 }
-let runPreview=false,runBlend=0,runTime=0;
-let poseAngle=.23,spin=0,closeUp=false,portraitFactor=0,studioTime=-100;
 function lobbyFrame(dt){
- t+=dt;spin*=Math.exp(-dt*8);poseAngle+=spin*dt*29;portraitFactor=lerp(portraitFactor,closeUp?1:0,1-Math.exp(-dt*8));
+ t+=dt;portraitFactor=lerp(portraitFactor,closeUp?1:0,1-Math.exp(-dt*8));
  runBlend=lerp(runBlend,+runPreview,1-Math.exp(-8*dt));runTime+=dt*11.8*runBlend;
  const tall=W/H<=.8,level=portraitFactor;
  C={x:0,y:lerp(tall?.791:1.28,1.658,level),z:-4.24,yaw:0,pitch:lerp(tall?-.055:-.074,-.034,level),zoom:1};view();
- F=H*lerp(tall?1.16:1.94,tall?2.85:4.53,level);
+ F=H*lerp(tall?1.17:2.03,tall?2.62:3.86,level);
  offset=0;actor({id:0,x:0,z:0,yaw:PI+poseAngle+.038*sin(t*.87),alt:0,phase:runTime,boost:0,walk:runBlend,fast:.71*runBlend,flash:0,pitch:0},true);
  render(true)
 }
 function main(now){
  mix.pump();
- let dt=clamp((now-timeLast)/1000,0,.105),frameSeconds=dt;timeLast=now;
- if(mode==='lobby'&&(!elitePilot()||inspect||runPreview)&&!document.hidden&&now-studioTime>(gl?32:65)){
+ if(restored){timeLast=now;requestAnimationFrame(main);return}
+ let dt=clamp((now-timeLast)/1000,0,.105);timeLast=now;
+ if(mode==='lobby'&&!heroArt()&&!loadingTextures&&!document.hidden&&now-studioTime>(gl?32:65)){
   let delta=min(.08,(now-studioTime)/1000);studioTime=now;lobbyFrame(delta)
  }
  if(mode==='live'||mode==='drop'){
   while(dt>.000001&&['live','drop'].includes(mode)){let d=min(dt,.025);updateGame(d);dt-=d}
   buildFrame();render();drawHud();
-  if(stats.touch&&gl){
-   loadTime+=frameSeconds;loadFrames++;
-   if(loadFrames>=54){
-    let prev=renderBudget;
-    if(loadTime/loadFrames>.033)renderBudget=max(.35,renderBudget-.18);
-    else if(loadTime/loadFrames<.021)renderBudget=min(1,renderBudget+.09);
-    if(prev!==renderBudget){const s=min(dp,sqrt(980000*renderBudget/W/H));if(world.width!==Math.round(W*s)){world.width=Math.round(W*s);world.height=Math.round(H*s)}}
-    loadFrames=loadTime=0
-   }
-  }
  }
  requestAnimationFrame(main)
 }

@@ -3,10 +3,11 @@
 const pilots=['Rook','Sahil','Arin'];
 function actor(a,studio=false){
  pilotPass=true;
- const own=studio||a===me, look=own?stats.pilot:(a.id%3),distance=dist(C,a),hi=own||distance<(stats.touch?5:8),mid=hi||distance<(stats.touch?14:19);
- const field=own?stats.rigs[look]===1:(a.id%2===1);
+ const own=studio||a===me, look=studio?stats.pilot:own?(a.pilot??stats.pilot):(a.id%3);
+ const distance=dist(C,a),hi=own||distance<(stats.hd?8:5),mid=hi||distance<(stats.hd?20:14);
+ const field=own?(studio?stats.rigs[look]:(a.rig??stats.rigs[look]))===1:true;
  const elite=field&&hi,ember=[0xff771a,0x5aefb7,0x74d6ff][look],gold=[0xffca77,0xeebb58,0xacc5cc][look];
- const sides=own?(gl?(studio?28:stats.touch?14:18):10):hi?10:mid?8:6,faceN=studio&&gl?44:own?26:sides;
+ const sides=own?(gl?(stats.hd?24:16):10):hi?12:mid?8:6,faceN=own&&gl?(stats.hd?44:28):sides;
  const {x,z,yaw,alt}=a,fly=!studio&&own&&mode==='drop',slide=a.boost>0;
  const phase=a.phase,cycle=sin(phase),breath=sin(t*2.24+a.id);
  const dashBend=slide?sin(PI*clamp(a.boost/.38,0,1)):0;
@@ -72,7 +73,7 @@ function actor(a,studio=false){
    let lo=max(0,i-2),up=min(profile.length-2,i+2),slope=(profile[lo+1]-profile[up+1])/max(.001,(profile[up]-profile[lo])*len);
    for(let j=0;j<=n;j++){
     let theta=TAU*j/n,sa=sin(theta),ca=cos(theta),out=add(mul(r1,sa),mul(r2,ca*ratio)),Q=add(P,mul(out,r));
-    if(id>=25&&hi){
+    if((id>=25&&id<=27||id>=36&&id<=38)&&hi){
      let fold=.0024*sin(34*h+sa*3.2)+.0014*sin(7*theta+56*h)*sin(h*PI);
      Q=add(Q,mul(out,fold))
     }
@@ -126,16 +127,16 @@ function actor(a,studio=false){
     tube(knee,ankle,[.19,.083,.258,.085],strap,0,9,1.12);
     for(let j=-1;j<=1;j++){
      let cap=add(add(knee,kneeFront),[0,j*.046,.009-.011*abs(j)]);
-     tube(add(cap,[0,.024,0]),add(cap,[0,-.024,0]),[0,.046,.18,.061,.83,.059,1,.043],j?strap:0x555553,0,8,.54)
+     tube(add(cap,[0,.024,0]),add(cap,[0,-.024,0]),[0,.046,.18,.061,.83,.059,1,.043],j?strap:0xe1d8cb,j?0:40,12,.54)
     }
     linePart(add(pocket,[k*.04,.044,-.046]),add(pocket,[k*.04,.044,.046]),.017,.02,field?collar:0x292b2f);
    }
-   tube(ankle,add(ankle,[0,.105,0]),[-.32,.063,.74,.066,.85,.071,1,.059],boot,0,10,1.13)
+   tube(ankle,add(ankle,[0,.105,0]),[-.32,.063,.74,.066,.85,.071,1,.059],0xf3ede8,39,14,1.13,-.56,.77)
   }
   let pointed=air*(.38+.48*fast)+dashBend*.27;
   const bootXYZ=(u,h,l)=>add(ankle,[u*cos(turn)+l*sin(turn),h-l*sin(pointed),l*cos(pointed)*cos(turn)-u*sin(turn)]);
   let front=bootXYZ(0,-.055,.193),heel=bootXYZ(0,-.039,-.071);
-  tube(heel,front,[0,.035,.09,.064,.45,.074,.87,.071,1,.04],boot,0,mid?10:6,.78);
+  tube(heel,front,[0,.035,.09,.064,.45,.074,.87,.071,1,.04],mid?0xf0e6dc:boot,mid?39:0,mid?14:6,.78,.58,.35);
   if(mid)tube(bootXYZ(0,-.082,-.078),bootXYZ(0,-.092,.201),[0,.041,.13,.067,.48,.067,.78,.076,.94,.067,1,.038],0x17191b,0,12,.226);
   if(hi){
    if(elite){
@@ -160,7 +161,7 @@ function actor(a,studio=false){
   linePart([-.042+hipShift,pelvis+.09,.144],[.042+hipShift,pelvis+.09,.144],.028,.052,0x928268);
   for(let i of [-1,1])linePart([i*.151+hipShift,pelvis+.13,-.046],[i*.153+hipShift,pelvis+.031,-.042],.071,.109,0x393835)
  }
- tube([spine(.93),neckY-.092,lean],[spine(1),neckY+.088,skullZ],[0,.087,.4,.069,1,.064],skin,0,sides,1.04,1,0,.84);
+ tube([spine(.93),neckY-.092,lean],[spine(1),neckY+.088,skullZ],[0,.087,.4,.069,1,.064],[0xffeee0,0xfff8ed,0xe5d1c6][look],41,sides,1.04,.28,.3,.88);
  if(mid){
   let trim=look===1?0x324b3f:look===2?0x632832:0x272831;
   loft([[neckY-.068,.129,.106,lean,spine(.9)],[neckY-.035,.101,.096,lean,spine(.96)],[neckY-.016,.091,.087,lean,spine(1)]],0,trim);
@@ -186,7 +187,7 @@ function actor(a,studio=false){
   function pad(x,y,z,w,h,d,color,atlas=0,sway=0){
    let a=bodyPoint(x,y,z),skinTone=atlas>=19?0xfff9f4:atlas?0xe4ded4:color;
    loft([[-.5,.75,.58],[-.395,1,.93],[.32,1,1],[.455,.89,.88],[.5,.64,.26]].map(([k,u,b],i)=>
-    [a[1]+k*h,w*u*.5,d*b*.5,a[2]-sway*(.5-k)+k*h*lean/.57,a[0],.5-k*.96]),atlas,skinTone,atlas>=19?18:10,atlas,(q)=>{q[2]+=twist*(q[0]-a[0])},.94);
+    [a[1]+k*h,w*u*.5,d*b*.5,a[2]-sway*(.5-k)+k*h*lean/.57,a[0],.5-k*.96]),atlas,skinTone,atlas>=19?20:10,atlas,(q)=>{q[2]+=twist*(q[0]-a[0])},.94);
   }
   if(hi){
    // Folded lapels, top-stitching, a steel zipper and a moving belt clasp.
@@ -243,9 +244,9 @@ function actor(a,studio=false){
    }
    const pendulum=run*.014*(1+cos(phase*2))+.024*dashBend+.018*compress;
    // A shallow curved armour panel keeps the full stitched insignia visible.
-   const rear=22+look;
-   let h=look===1?.284:.326;
-   pad(0,h,-.149,.383,.395,.065,textile,rear,pendulum*.33);
+   const rear=33+look;
+   let h=look===1?.262:.304;
+   pad(0,h,-.148,.411,look===1?.417:.454,.066,textile,rear,pendulum*.32);
    if(hi){
     for(let k of [-1,1]){
      const tab=.166*k;
@@ -374,24 +375,24 @@ function actor(a,studio=false){
   if(fly)hand=[k*(.47+.375*diving),pelvis+1.004-diving*.715,.05+diving*.018];
   let elbow=joint(shoulder,hand,[k*.54,-.96,-.4],.334);
   if(fly)elbow=add(mul(add(shoulder,hand),.5),[.093*k,.018,-.1]);
-  let sleeve=field?.98:look===0?.59:.94;
+  let sleeve=field?.96:look===0?.59:.94;
   if(look===0)tube(shoulder,elbow,[.39,.075,.63,.078,.86,.056,1.04,.055],skin,0,sides,.98);
-  tube(shoulder,elbow,mid?[-.205,.017,-.122,.068,.057,.091,.18,.094,sleeve-.084,.078,sleeve,.08,sleeve+.03,.064]:[-.13,.062,.18,.09,sleeve+.04,.068],field?[0xfffbf1,0x93e7c1,0xff817e][look]:look===0?0xc8bdac:look===1?0x89c989:0xff8578,field?25+look:16,sides,1.08,.55,.29,look===2?1.34:1.08);
+  tube(shoulder,elbow,mid?[-.205,.017,-.122,.068,.057,.091,.18,.094,sleeve-.084,.078,sleeve,.08,sleeve+.03,.064]:[-.13,.062,.18,.09,sleeve+.04,.068],field?0xfff8f3:look===0?0xc8bdac:look===1?0x89c989:0xff8578,field?36+look:16,sides,1.08,.88,.07,1.01);
   if(mid){
    tube(shoulder,elbow,[sleeve-.095,.079,sleeve-.057,.084,sleeve+.013,.081],look===1?0xac8a49:look===2?0x482332:0x212328,0,sides,1.09);
    if(!field&&look===0&&k===-1)tube(shoulder,elbow,[.318,.094,.375,.091],collar,0,sides,1.03)
   }
-  tube(elbow,hand,mid?[-.1,.052,.077,.062,.232,.063,.48,.055,.81,.036,1,.035]:[-.1,.059,1,.038],skin,0,sides,.93);
+  tube(elbow,hand,mid?[-.1,.052,.077,.062,.232,.063,.48,.055,.81,.036,1,.035]:[-.1,.059,1,.038],[0xffefdc,0xfff7e0,0xd3b8a6][look],41,sides,.93,.55,.19,.94);
   if(mid)tube(elbow,hand,[.662,.05,.693,.052,.83,.044,.847,.041],k===1?0x262c2d:0x3a3026,0,sides);
   if(hi){
-   tube(elbow,hand,[.802,.044,.838,.048,.962,.044,1,.031],0x242528,0,9,1.02);
+   tube(elbow,hand,[.802,.044,.838,.048,.962,.044,1,.031],0xdad7d1,39,12,1.02);
    if(field){
-    tube(shoulder,elbow,[-.125,.067,.013,.102,.17,.102,.267,.094,.28,.092],0x32363b,0,10,1.06);
+    tube(shoulder,elbow,[-.125,.067,.013,.102,.17,.102,.267,.094,.28,.092],0xd7d6d2,40,16,1.06);
     tube(shoulder,elbow,[.186,.103,.224,.101],collar,0,10,1.065)
    }
   }
   if(elite){
-   tube(shoulder,elbow,[-.14,.052,-.055,.088,.016,.102,.072,.108,.141,.105,.173,.099],0xd1d1c9,25,14,1.12);
+   tube(shoulder,elbow,[-.14,.052,-.055,.088,.016,.102,.072,.108,.141,.105,.173,.099],0xe8e5e1,40,16,1.12);
    tube(elbow,hand,[-.1,.062,.023,.074,.064,.071,.121,.079,.165,.073,.18,.065],look===1?0x235442:look===2?0x643139:0x39393b,0,12);
    tube(elbow,hand,[.135,.079,.158,.077],look===1?gold:collar,0,12);
    tube(shoulder,elbow,[.093,.107,.127,.107],ember,0,10,1.09);
@@ -399,14 +400,22 @@ function actor(a,studio=false){
    tube(elbow,hand,[.847,.048,.876,.049],gold,0,10);
    for(let j=0;j<3;j++)oval(...add(hand,[.047*k,.024-j*.023,.018]),.008,.008,.013,ember,0,6)
   }
-  oval(...hand,.047,.063,.056,0x282828,0,mid?10:6);
+  oval(...hand,.047,.063,.056,mid?0xdbd8d5:0x282828,mid?39:0,mid?12:6);
   if(hi&&!fly){
-   for(let j=0;j<4;j++)linePart(add(hand,[-.031,.026-.018*j,.034]),add(hand,[.026,.026-.018*j,.041]),.014,.017,0x574635)
+   for(let j=0;j<4;j++){
+    let base=add(hand,[-.032,.03-.018*j,.029]),tip=add(hand,[.033,.026-.018*j,.042]);
+    tube(base,tip,[0,.008,.21,.012,.6,.011,.91,.009,1,.004],0xc2b8aa,39,7,1.02,.44,.25);
+    oval(...tip,.009,.008,.009,skin,0,6)
+   }
   }
  }
  if(!fly&&aid<.6){
   const id=own?weaponSlots[slot]?.id??stats.gun:a.id%3,len=[.662,.498,.842][id];
-  function gunBar(u,v,w,h,col){prism(p(...gunPoint(...u)),p(...gunPoint(...v)),w*.82,h*.82,col,[0,1,0])}
+  function gunBar(u,v,w,h,col){
+   if(hi&&w>.027&&h>.03&&col!==ember&&col!==gold&&col!==0xfffcdc){
+    tube(gunPoint(...u),gunPoint(...v),[0,.33*w,.061,.443*w,.93,.443*w,1,.354*w],0xd2d4d8,40,10,h/w,.74,.12)
+   }else prism(p(...gunPoint(...u)),p(...gunPoint(...v)),w*.82,h*.82,col,[0,1,0])
+  }
   if(hi){
    for(let k of [-1,1]){
     gunBar([k*.031,.074,-.11],[k*.031,.074,.228],.008,.058,0x45494c);
@@ -445,7 +454,7 @@ function actor(a,studio=false){
    }
    tube(gunPoint(0,.065,len-.071),gunPoint(0,.065,len+.046),[0,.02,.14,.022,.2,.026,.86,.026,.97,.023,1,.004],0x373532,0,14);
    tube(gunPoint(0,.065,len-.071),gunPoint(0,.065,len+.046),[.29,.027,.37,.027,.44,.026],ember,0,14);
-   tube(gunPoint(0,.17,-.066),gunPoint(0,.17,.096),[0,.018,.04,.038,.19,.037,.24,.029,.74,.028,.81,.035,.94,.035,1,.026],0x2c3134,0,14);
+   tube(gunPoint(0,.17,-.066),gunPoint(0,.17,.096),[0,.018,.04,.038,.19,.037,.24,.029,.74,.028,.81,.035,.94,.035,1,.026],0xbfc0c0,40,16);
    tube(gunPoint(0,.17,-.066),gunPoint(0,.17,.096),[.05,.039,.094,.039],gold,0,14);
    tube(gunPoint(0,.17,-.066),gunPoint(0,.17,.096),[.996,.025,1.01,.025],0x366572,0,14);
    tube(gunPoint(0,.065,len-.071),gunPoint(0,.065,len+.046),[.91,.027,.98,.026],gold,0,14)
