@@ -4,6 +4,18 @@
 
 Time your jump over Ember Cay, glide into the gold circle for a full shield, and chain knockouts to recharge your wings before the storm closes in.
 
+## Boss Radio
+
+Tap the equalizer in the lobby to preview the signals, or switch between Boss Orders and Classic. The timer, Hinglish captions and gold markers work on mute. Earn 25 XP and restore up to 25 shield per order. Two successful orders grant one automatic revive per round. It restores 55 HP, 25 shield and the current magazine, with brief protection. The last two pilots enter a duel without new orders.
+
+- **Signal** — reach the floating gold beacon.
+- **Freeze** — keep your feet still for 3 seconds. You can turn and shoot.
+- **No Fire** — cover 20 metres without shooting. A shot resets the distance.
+- **Hunt** — knock out the marked rival. If a bot takes the target, the order is replaced.
+- **Final duel** — every five seconds a stereo ping and gold ripple reveal your rival's last position. Turn towards the sound or follow the arrow. The rival can move between pulses.
+
+The heartbeat speeds up at low HP, outside the ring, in the last four seconds of an order and during a duel. Settings can mute that layer independently. A 54.5-second, 14-cue WAV can be selected for local voice playback in Settings. It stays in memory until you reload the tab. No recorded voice is bundled.
+
 ## First flight
 
 - Choose Rook, Sahil or Arin in the lobby. Drag the character to rotate and click or tap to zoom in. Tap the vest to switch between Classic and Field gear. The running icon previews your stride. Pilot and outfit choices carry into the match.

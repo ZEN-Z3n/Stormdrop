@@ -402,6 +402,7 @@ function buildFrame(){
   actor(a)
  }
  shadowEnd=mode==='live'?offset/9:0;
+ drawBossWorld();
  for(let q of drops){
   let pin=project(q.x,.35,q.z);if(dist(me,q)>49||!pin||pin.x< -pin.k||pin.x>W+pin.k)continue;
   const c=lootColors[q.kind],y=.188,body=[0x304331,0x273c48,0x58492e][q.kind];

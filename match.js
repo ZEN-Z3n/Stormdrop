@@ -9,7 +9,7 @@ const weapons=[
 const lootColors=[0x55e6a0,0x44d9ff,0xffba31], lootNames=['MEDKIT','SHIELD','AMMO'];
 const names=['Rook','Vega','Nyx','Kestrel','Drift','Iris','Rio','Mica','Haze','Rune','Flint','Sage','Pulse','Koa','Sol','Nim'];
 const detectedTouch=navigator.maxTouchPoints>0||!!window.matchMedia?.('(any-pointer: coarse)').matches;
-const defaults={pilot:0,rigs:[1,1,1],matches:0,wins:0,kos:0,xp:0,best:0,gun:0,site:2,audio:true,sens:1,assist:true,touch:detectedTouch};
+const defaults={pilot:0,rigs:[1,1,1],matches:0,wins:0,kos:0,xp:0,best:0,gun:0,site:2,audio:true,pulse:true,orders:true,host:true,sens:1,assist:true,touch:detectedTouch};
 try{stats={...defaults,...JSON.parse(localStorage.getItem('stormdrop1')||'{}')}}catch{stats={...defaults}}
 if(!Array.isArray(stats.rigs)||stats.rigs.length!==3)stats.rigs=[1,1,1];
 if(detectedTouch&&!stats.touchManual)stats.touch=true;
@@ -25,13 +25,13 @@ function soundOn(){
   for(let i=0;i<b.length;i++)b[i]=rand(-1,1)
  }if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}
 }
-function sfx(f,d=.2,v=.07,to=f,delay=0,type='sine'){
+function sfx(f,d=.2,v=.07,to=f,delay=0,type='sine',destination=null){
  if(!audio||!stats.audio)return;
  let time=audio.currentTime+delay,g=audio.createGain(),o;
  if(type==='noise'){o=audio.createBufferSource();o.buffer=noise;let filter=audio.createBiquadFilter();filter.frequency.value=f;filter.type='lowpass';o.connect(filter);filter.connect(g)}
  else{o=audio.createOscillator();o.type=type;o.frequency.setValueAtTime(f,time);o.frequency.exponentialRampToValueAtTime(to,time+d);o.connect(g)}
  g.gain.setValueAtTime(.0001,time);g.gain.exponentialRampToValueAtTime(v,time+.005);g.gain.exponentialRampToValueAtTime(.0001,time+d);
- g.connect(audio.destination);o.start(time);o.stop(time+d+.01)
+ g.connect(destination||audio.destination);o.start(time);o.stop(time+d+.01)
 }
 function chime(n=0){sfx(520+n,.12,.055,700+n);sfx(880+n,.21,.047,1140+n,.09)}
 function notice(str,d=2.1){toast=str;toastTime=d}
@@ -50,7 +50,7 @@ function spawn(id,loc){
  return {...p,id,name:names[id],human:id===0,hp:id===0?100:82,shield:id===0?40:8,med:2,alt:id===0?31:0,yaw:atan2(-p.x,-p.z),pitch:-.12,phase:0,walk:0,strideX:0,strideZ:1,fast:0,impact:0,bank:0,aim:0,boost:0,dash:0,cd:rand(.4,1.9),flash:0,ammo:gun().mag,reserve:gun().mag*4,ko:0,reloading:0,heal:0,think:0,goal:null,enemy:null,strafe:rand(-1,1),stuck:0,turn:1,coat:pick([0xb43940,0x94355c,0x7d3059,0xd74a27]),seen:0}
 }
 function practice(){
-  deploy();drill=true;me.alt=0;me.x=0;me.z=-4;me.yaw=0;
+  deploy(true);drill=true;me.alt=0;me.x=0;me.z=-4;me.yaw=0;
   fighters=fighters.slice(0,9);
   for(let f of fighters.slice(1)){
    let a=(f.id-1)*TAU/8;Object.assign(f,spot(13*sin(a),13*cos(a)-4));f.strafe=f.id*PI/4
@@ -59,12 +59,13 @@ function practice(){
   notice(stats.touch?'Drag to aim  /  Hold FIRE':'Press C to lock, then hold F',3);viewCam()
 }
 function finishPractice(){
+  silenceRadio();
   mode='end';resetInputs();$('playing').hidden=true;chime();
-  showPanel('PILOT TRAINING','Warm-up complete',summary([[me.ko,'Targets hit'],['20s','Training'],[gun().name,'Final weapon']])+
+  showPanel('PILOT TRAINING','Warm-up complete',summary([[me.ko,'Targets hit'],[orders.total,'Orders'],[gun().name,'Final weapon']])+
     '<p>Ready to fly? Time a manual jump and land in the gold circle for full armor.</p>',
     [['Deploy',deploy],['Try again',practice,'ghost'],['Lobby',lobby,'ghost']],lobby,false)
 }
-function deploy(){
+function deploy(training=false){
  drill=false;
  soundOn();resetInputs();closePanel();resize();
  if(!initialized){initRenderer();initialized=true}
@@ -95,7 +96,7 @@ function deploy(){
  flight={phase:'plane',time:0,target:{x:me.x,z:me.z},manual:false,roll:0};
  me.alt=51;me.x-=sin(me.yaw)*36;me.z-=cos(me.yaw)*36;
  mode='drop';document.body.dataset.mode='drop';document.body.dataset.flight='plane';$('lobby').hidden=true;$('playing').hidden=false;timeLast=performance.now();
- sfx(80,.83,.19,300);sfx(440,.53,.06,160,.2);viewCam()
+ beginRadio(training===true);sfx(80,.83,.12,300);sfx(440,.53,.06,160,.2);viewCam()
 }
 function swapGun(){
  if(mode!=='live'||me.heal>0)return;
@@ -219,6 +220,7 @@ function dash(){
  me.dash=6;me.boost=.38;me.heal=0;sfx(390,.38,.12,80);sfx(800,.22,.1,400,0,'noise')
 }
 function damage(a,n,by){
+ if(a===me&&orders.immune>0)return;
  if(a.hp<=0)return;
  let shield=by?min(n,a.shield):0;a.shield-=shield;a.hp=max(0,a.hp-(n-shield));
  if(a===me){
@@ -230,12 +232,14 @@ function damage(a,n,by){
   sfx(1090,.09,.05,530)
  }
  if(a.hp>0)return;
+ if(a===me&&secondChance())return;
  if(by)by.ko++;
  feed.unshift({txt:(by?by.name:'Storm')+'   ×   '+a.name,life:3.3,mine:by===me});feed=feed.slice(0,3);
  if(a!==me){
   for(let i=0;i<14;i++)sparks.push({x:a.x,y:rand(.4,1.9),z:a.z,vx:rand(-1.9,1.9),vz:rand(-1.9,1.9),vy:rand(1,3),c:i%2?0xffb629:0x60efff,life:rand(.32,.74),r:rand(.055,.145)});
   drops.push({x:a.x,z:a.z,kind:floor(Math.random()*3)});
   if(by===me){me.dash=0;me.reserve+=12;notice('KO  /  '+a.name+'   •   Dash ready',1.8);chime(200)}
+  checkKO(a,by);
  }else endMatch(by)
 }
 function shoot(a,b){
@@ -244,7 +248,7 @@ function shoot(a,b){
  if(yours){
   if(a.reloading>0||a.heal>0)return;
   if(a.ammo<=0){if(a.reserve)reload();else{a.cd=.45;notice('Find gold ammo crates',1)}return}
-  a.ammo--;a.cd=gun().rate;
+  a.ammo--;a.cd=gun().rate;if(orders.task?.key==='rush')orders.task.shot=true;
   if(a.ammo===0&&!a.reserve){a.reserve=gun().mag;notice('Emergency magazine',1.6)}
  }else a.cd=rand(.54,1.15);
  let start=[a.x+sin(a.yaw)*.78,1.43+a.alt,a.z+cos(a.yaw)*.78],d=b?dist(a,b):45;
@@ -345,6 +349,7 @@ function updateGame(dt){
  ring.r=max(.15,92-89*p-max(0,elapsed-129)*.8);ring.x=ring.endX*p;ring.z=ring.endZ*p;
  for(let a of fighters)if(a.hp>0){a.cd-=dt;a.flash-=dt;a.dash-=dt;a.boost-=dt}
  control(dt);
+ if(mode==='live')tickRadio(dt);
  for(let a of fighters){
   if(mode!=='live')return;
   if(a.hp<=0)continue;

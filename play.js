@@ -26,6 +26,8 @@ function paintMap(c,x,y,r,live){
    circ(p.x,-p.z,9,'#ffda28');circ(p.x,-p.z,5,'#173446');
    c.beginPath();c.moveTo(me.x,-me.z);c.lineTo(p.x,-p.z);c.strokeStyle='#ffe562';c.lineWidth=2;c.stroke()
   }
+  if(mode==='live'&&orders.task?.target){const p=orders.task.target;circ(p.x,-p.z,8,'#382509');circ(p.x,-p.z,6,'#ffda28')}
+  mapEcho(c);
   c.translate(me.x,-me.z);c.rotate(me.yaw);c.beginPath();c.moveTo(0,-11);c.lineTo(7,7);c.lineTo(0,4);c.lineTo(-7,7);c.closePath();c.strokeStyle='#152436';c.lineWidth=2.7;c.stroke();c.fillStyle='#ffe84d';c.fill()
  }else for(let p of spots){circ(p.x,-p.z,8,'#20343e');circ(p.x,-p.z,5.5,p===spots[stats.site]?'#ffba21':'#fff')}
  c.restore()
@@ -84,6 +86,7 @@ function drawHud(){
  label((narrow?'● ':'ALIVE  ')+alive().length,rightEdge-bw+9,safeT+m+(small?16:20),size,'#fff');
  label('KO '+me.ko,rightEdge-10,safeT+m+(small?16:20),size,'#ffcb38','right');
  if(!narrow&&(!small||!stats.touch))feed.forEach((f,i)=>label(f.txt,W-safeR-m,safeT+m+(small?47:59)+i*20*k,size*.91,f.mine?'#ffe361':'#eff4f4','right'));
+ drawBossHUD(k,mapX,mapY,r);
  if(!live){
 
   let plane=flight.phase==='plane',distance=dist(me,flight.target),good=plane?distance<14.5:distance<5.5;
@@ -144,6 +147,8 @@ function drawHud(){
  if(stats.touch){$('medCount').textContent=me.med;$('boostBtn').style.opacity=me.dash>0?.48:1}
 }
 function refreshMenu(){
+ $('ruleName').textContent=stats.orders?'BOSS ORDERS':'CLASSIC ROYALE';
+ if(!stats.audio)silenceRadio();
  document.body.classList.toggle('touch',stats.touch);
  $('kitName').textContent=stats.rigs[stats.pilot]?'Field':'Classic';
  $('outfit').setAttribute('aria-label','Change outfit, currently '+$('kitName').textContent);
@@ -176,33 +181,39 @@ function chooseDrop(){
  $('body').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{stats.site=i;refreshMenu();chime();chooseDrop()})
 }
 function career(){
- showPanel(pilots[stats.pilot].toUpperCase()+'  /  DEVICE RECORD','Career',summary([[stats.matches,'Matches'],[stats.wins,'Wins'],[stats.kos,'Knockouts'],[stats.best||'–','Best KOs']])+'<p><b>'+stats.xp+' XP</b> earned. You level up every 500 XP. Match results stay in this browser.</p>',[['Back',closePanel]],closePanel)
+ showPanel(pilots[stats.pilot].toUpperCase()+'  /  DEVICE RECORD','Career',summary([[stats.matches,'Matches'],[stats.wins,'Wins'],[stats.kos,'Knockouts'],[stats.best||'–','Best KOs']])+'<p><b>'+stats.xp+' XP</b> earned. '+(stats.cleared||0)+' Boss Orders completed. You level up every 500 XP. Match results stay in this browser.</p>',[['Back',closePanel]],closePanel)
 }
 function settings(back=closePanel){
- showPanel('PREFERENCES','Settings','<label class="option">Look sensitivity <input id="sens" type="range" min="0.35" step="0.05" max="2.1" value="'+stats.sens+'"></label>'+['assist','touch','audio'].map((s,i)=>'<div class="option">'+['Aim assist','Touch controls','Sound'][i]+'<button id="'+s+'Opt">'+(stats[s]?'ON':'OFF')+'</button></div>').join(''),[['Done',back]],back);
+ showPanel('PREFERENCES','Settings','<label class="option">Look sensitivity <input id="sens" type="range" min="0.35" step="0.05" max="2.1" value="'+stats.sens+'"></label>'+['assist','touch','audio','pulse','host'].map((s,i)=>'<div class="option">'+['Aim assist','Touch controls','Sound','Boss signals & heartbeat','Hindi voice (local WAV)'][i]+'<button id="'+s+'Opt">'+(stats[s]?'ON':'OFF')+'</button></div>').join('')+hostPanel,[['Done',back]],back);setupHost();
  $('sens').oninput=e=>{stats.sens=Number(e.target.value);save()};
- for(let s of ['assist','touch','audio'])$(s+'Opt').onclick=()=>{stats[s]=!stats[s];if(s==='touch'){stats.touchManual=true;resize()}refreshMenu();soundOn();sfx(700);$(s+'Opt').textContent=stats[s]?'ON':'OFF'}
+ for(let s of ['assist','touch','audio','pulse','host'])$(s+'Opt').onclick=()=>{
+  if(s==='host'&&!channel.buffer){
+   const box=$('hostStatus').parentElement;box.open=true;box.scrollIntoView({block:'nearest'});return
+  }
+  stats[s]=!stats[s];silenceRadio();if(s==='touch'){stats.touchManual=true;resize()}refreshMenu();soundOn();sfx(700);$(s+'Opt').textContent=stats[s]?'ON':'OFF'
+ }
 }
 function guide(back=closePanel){
- showPanel('EMBER CAY  /  SOLO','Field guide','<p><b>Be the last pilot standing.</b> Choose a landing zone and a weapon before deploying against 15 bots. Stay inside the shrinking blue circle.</p><p><b>Outfits</b> &nbsp; Tap the vest to change between Classic and Field. Tap the runner to preview movement, drag to turn your pilot and tap the magnifier to zoom.</p><p><b>Precision drop</b> &nbsp; Press Space or tap Jump as the marker reaches gold. Steer with WASD or the stick. Jump manually and land inside the gold circle for a full shield. Miss the jump and your pilot exits automatically.</p><p><b>Desktop</b> · WASD to move, Shift to sprint. Drag to look or use Q and E. Hold left click or F to fire, right click to zoom. C faces the nearest visible rival. X swaps weapons, R reloads, H heals and Esc pauses.</p><p><b>Touch</b> · Drag the left stick to walk or push to the edge to sprint. Swipe the right side to aim. Hold FIRE and slide to track a rival as you shoot. Tap the crosshair to turn to a rival or the magnifier to zoom. Tap the circular arrow to reload, + to heal and Swap to change weapons. Enable Touch controls in Settings if needed.</p><p><b>Wing Dash</b> · Press Space or tap the wings. A knockout instantly recharges your dash. Walk over green, blue and gold crates for medkits, armor and ammo.</p><p>Use a modern browser on phone or computer. Landscape view recommended.</p>',[['Got it',back]],back)
+ showPanel('EMBER CAY  /  SOLO','Field guide','<p><b>Be the last pilot standing.</b> Choose a landing zone and a weapon before deploying against 15 bots. Stay inside the shrinking blue circle.</p>'+radioHelp+'<p><b>Outfits</b> &nbsp; Tap the vest to change between Classic and Field. Tap the runner to preview movement, drag to turn your pilot and tap the magnifier to zoom.</p><p><b>Precision drop</b> &nbsp; Press Space or tap Jump as the marker reaches gold. Steer with WASD or the stick. Jump manually and land inside the gold circle for a full shield. Miss the jump and your pilot exits automatically.</p><p><b>Desktop</b> · WASD to move, Shift to sprint. Drag to look or use Q and E. Hold left click or F to fire, right click to zoom. C faces the nearest visible rival. X swaps weapons, R reloads, H heals and Esc pauses.</p><p><b>Touch</b> · Drag the left stick to walk or push to the edge to sprint. Swipe the right side to aim. Hold FIRE and slide to track a rival as you shoot. Tap the crosshair to turn to a rival or the magnifier to zoom. Tap the circular arrow to reload, + to heal and Swap to change weapons. Enable Touch controls in Settings if needed.</p><p><b>Wing Dash</b> · Press Space or tap the wings. A knockout instantly recharges your dash. Walk over green, blue and gold crates for medkits, armor and ammo.</p><p>Use a modern browser on phone or computer. Landscape view recommended.</p>',[['Got it',back]],back)
 }
 let prior='live';
 function pause(){
- if(!['drop','live'].includes(mode))return;prior=mode;mode='paused';resetInputs();$('playing').hidden=true;pauseMenu()
+ if(!['drop','live'].includes(mode))return;prior=mode;mode='paused';silenceRadio();resetInputs();$('playing').hidden=true;pauseMenu()
 }
 function pauseMenu(){
  showPanel(drill?'TARGET PRACTICE':'EMBER CAY','Paused','<p>'+gun().name+' &nbsp; / &nbsp; '+alive().length+' alive &nbsp; / &nbsp; '+me.ko+' KOs</p><div class="cols"><button class="choice" id="controls">Field guide</button><button class="choice" id="prefs">Settings</button></div>',[['Resume',resume],['Leave match',lobby,'ghost']],resume);
  $('controls').onclick=()=>guide(pauseMenu);$('prefs').onclick=()=>settings(pauseMenu)
 }
 function resume(){closePanel();mode=prior;$('playing').hidden=false;timeLast=performance.now();soundOn()}
-function lobby(){mode='lobby';document.body.dataset.mode=mode;closePanel();resetInputs();$('playing').hidden=true;$('lobby').hidden=false;refreshMenu()}
+function lobby(){silenceRadio();mode='lobby';document.body.dataset.mode=mode;closePanel();resetInputs();$('playing').hidden=true;$('lobby').hidden=false;refreshMenu()}
 function endMatch(by){
  if(mode!=='live')return;
  mode='end';resetInputs();$('playing').hidden=true;
- let win=me.hp>0,rank=win?1:alive().length+1,xp=30+me.ko*32+floor(elapsed)+(win?180:0);
- stats.xp+=xp;stats.kos+=me.ko;stats.best=max(stats.best,me.ko);stats.matches++;if(win)stats.wins++;save();
+ let win=me.hp>0,rank=win?1:alive().length+1,xp=30+orders.total*25+me.ko*32+floor(elapsed)+(win?180:0);
+ silenceRadio();broadcast(win?'win':'out',6);
+ stats.cleared=(stats.cleared||0)+orders.total;stats.xp+=xp;stats.kos+=me.ko;stats.best=max(stats.best,me.ko);stats.matches++;if(win)stats.wins++;save();
  sfx(win?430:260,.83,.14,win?920:62);if(win)chime(390);
- showPanel('EMBER CAY  /  FINAL REPORT',win?'Sky champion':'Placed #'+rank+' of 16',summary([[me.ko,'KOs'],[floor(elapsed)+'s','Survived'],['+'+xp,'XP']])+'<p>'+(win?'The island is yours.':by?'Knocked out by <b>'+by.name+'</b>. Use cover to heal before your next push.':'The storm caught you. Follow the blue circle and dash back to safety.')+'</p>',[['Play again',deploy],['Lobby',lobby,'ghost']],lobby,false)
+ showPanel('EMBER CAY  /  FINAL REPORT',win?'Sky champion':'Placed #'+rank+' of 16',summary([[me.ko,'KOs'],[floor(elapsed)+'s','Survived'],['+'+xp,'XP']])+'<p><b>'+captions[win?'win':'out']+'</b></p>'+(orders.enabled?'<p>'+orders.total+' orders cleared &nbsp; / &nbsp; +'+orders.total*25+' XP included'+(orders.used?' &nbsp; / &nbsp; 1 revive':'')+'</p>':'')+'<p>'+(win?'The island is yours.':by?'Knocked out by <b>'+by.name+'</b>. Use cover to heal before your next push.':'The storm caught you. Follow the blue circle and dash back to safety.')+'</p>',[['Play again',deploy],['Lobby',lobby,'ghost']],lobby,false)
 }
 async function requestGameFullscreen(){
  const doc=document,el=doc.documentElement;
@@ -257,7 +268,7 @@ function launchMobile(){
  }catch(e){}
 }
 function bind(){
- let buttons={warm:practice,gear:armory,landing:chooseDrop,guide:()=>guide(),career,settings:()=>settings(),mute:()=>{stats.audio=!stats.audio;refreshMenu();soundOn();sfx(440)},expand:expandGame,deploy,pauseGame:pause};
+ let buttons={radio:ordersPanel,warm:practice,gear:armory,landing:chooseDrop,guide:()=>guide(),career,settings:()=>settings(),mute:()=>{stats.audio=!stats.audio;refreshMenu();soundOn();sfx(440)},expand:expandGame,deploy,pauseGame:pause};
  Object.entries(buttons).forEach(([id,f])=>{$(id).onclick=()=>{soundOn();sfx(470,.08,.039,270);f()}});
  $('outfit').onclick=()=>{
   stats.rigs[stats.pilot]=1-stats.rigs[stats.pilot];refreshMenu();soundOn();sfx(475,.14,.065,820);
@@ -375,7 +386,7 @@ function bind(){
   if(code==='KeyC')snap();if(code==='Space')dash();if(code==='KeyH')heal();if(code==='KeyR')reload();if(code==='KeyF')input.buffer=.15
  });
  addEventListener('keyup',e=>pressed.delete(codeFor(e)));
- window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+ window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden){silenceRadio();pause()}});
  window.addEventListener('resize',resize);
 }
 function initPilot(){
