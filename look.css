@@ -349,8 +349,11 @@ body.boss-shell > :not(#mobileShell):not(script):not(.symbols){display:none!impo
 @media(prefers-reduced-motion:reduce){.eq i{animation:none;transform:scaleY(.5)}.eq i:nth-child(2n){transform:scaleY(1)}}
 
 /* Elite key art stays separate from the orbitable WebGL model. */
-#lobby.cinematic{background:#241a19 url('rook-elite.jpg') center/cover no-repeat}
-#lobby.cinematic #poster{display:block;background:url('rook-elite.jpg') center/auto 100% no-repeat;mask-image:none}
+#lobby{--hero:url('rook-elite.jpg')}
+#lobby[data-pilot="1"]{--hero:url('sahil-elite.jpg')}
+#lobby[data-pilot="2"]{--hero:url('arin-elite.jpg')}
+#lobby.cinematic{background:#241a19 var(--hero) center/cover no-repeat}
+#lobby.cinematic #poster{display:block;background:var(--hero) center/auto 100% no-repeat;mask-image:none}
 #lobby.cinematic:before{background:linear-gradient(90deg,#140c0a85,transparent 36%,transparent 68%,#0f0a0a55),linear-gradient(0deg,#12090996,transparent 23%,transparent 92%,#11101a26)}
 @media(min-aspect-ratio:16/9){
  #lobby.cinematic #poster{mask-image:linear-gradient(90deg,transparent calc(50% - 88.8vh),black calc(50% - 69vh),black calc(50% + 69vh),transparent calc(50% + 88.8vh))}

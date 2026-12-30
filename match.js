@@ -323,7 +323,7 @@ function control(dt){
 }
 function viewCam(){
  let a=me.yaw,s=sin(a),c=cos(a),fall=mode==='drop'||mode==='paused'&&prior==='drop';
- let depth=lerp(3.74,2.14,zoomAmount),side=lerp(W<H?.51:.736,W<H?.32:.56,zoomAmount),height=lerp(2.165,1.85,zoomAmount);
+ let depth=lerp(3.17,2.06,zoomAmount),side=lerp(W<H?.47:.638,W<H?.32:.56,zoomAmount),height=lerp(2.03,1.83,zoomAmount);
  if(!fall){
   height-=.118*sin(me.impact*PI)*me.impact;
   height+=.015*me.walk*cos(me.phase*2)*(1-zoomAmount)
@@ -332,9 +332,10 @@ function viewCam(){
   const plane=flight.phase==='plane',dive=flight.phase==='dive';
   const n=clamp(flight.time/.62,0,1),level=clamp(me.alt/9,0,1);
   depth=(plane?20:dive?lerp(18,8,n):lerp(6,9.3,level))*(W<H?1.28:1);
-  height=(plane?11:dive?lerp(12,8,n):lerp(3.4,8,level))*(W<H?1.28:1);
-  const slope=plane?-.36:dive?lerp(-.46,-.74,n):lerp(-.23,-.47,level);
-  C={x:me.x-s*depth,y:me.alt+height,z:me.z-c*depth,yaw:a,pitch:slope,near:false,zoom:1};
+  height=(plane?9:dive?lerp(12,8,n):lerp(3.4,8,level))*(W<H?1.28:1);
+  const slope=plane?-.333:dive?lerp(-.46,-.74,n):lerp(-.23,-.47,level);
+  const orbit=plane?.39+.087*sin(flight.time*.874):0;
+  C={x:me.x-sin(a+orbit)*depth,y:me.alt+height,z:me.z-cos(a+orbit)*depth,yaw:a+orbit,pitch:slope,near:false,zoom:1};
   view();return
  }
  let mul=1;

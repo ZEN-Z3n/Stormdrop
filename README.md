@@ -32,7 +32,7 @@ Music starts at 27%. Announcements fire when the ring begins to close, then at r
 
 ## First flight
 
-- Choose Rook, Sahil or Arin in the lobby. Rook Elite opens with cinematic key art. Select 3D View for the interactive model. LV 99 is the Elite badge, while Career shows your earned level. Drag the character to rotate and click or tap to zoom in. Tap the vest to switch between Classic and Field gear. The running icon previews your stride. Pilot and outfit choices carry into the match.
+- Choose Rook, Sahil or Arin in the lobby. Rook Elite, Sahil Regal and Arin Frost each open with their own cinematic key art. Select 3D View for the interactive model. LV 99 is the tactical outfit badge, while Career shows your earned level. Drag the character to rotate and click or tap to zoom in. Tap the vest to switch between Classic and tactical gear. The running icon previews your stride. Pilot and outfit choices carry into the match.
 - Try **Warm-up** for 20 seconds of target practice. It leaves your career stats untouched.
 - In **Armory**, select a primary. You also carry a second weapon. Choose one of three landing areas on the map card and press **Deploy**.
 - Jump as the marker reaches gold. Steer into the marked circle for full shields. If you wait, the aircraft drops you automatically.
@@ -58,6 +58,6 @@ A modern browser on a computer or touchscreen device is required. Phones and tou
 
 ## About this build
 
-BOSS FIRE is a solo browser game made with ChatGPT. The pilot meshes, joint animation, island geometry, lighting, sky and shadows are rendered in JavaScript and WebGL. The fictional portraits, garment and environment textures and airstrip backdrop were created with ChatGPT image generation. WebGL is required for the full textured view. The canvas fallback has simplified shading and reduced performance. Effects use Web Audio synthesis. The game uses system fonts and runs without external scripts, accounts or payments.
+BOSS FIRE is a solo browser game made with ChatGPT. The playable models use separate fitted front and rear jacket materials and animated hair, straps and sleeves. A panoramic sunset, curved palm fronds and directional shadows light the island. The pilot meshes, joint animation, island geometry, lighting, sky and shadows are rendered in JavaScript and WebGL. The fictional portraits, garment and environment textures and airstrip backdrop were created with ChatGPT image generation. WebGL is required for the full textured view. The canvas fallback has simplified shading and reduced performance. Effects use Web Audio synthesis. The game uses system fonts and runs without external scripts, accounts or payments.
 
 To run a local copy, serve this directory with a local static HTTP server, or use the standalone HTML edition. There is no build step.

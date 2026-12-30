@@ -3,8 +3,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101720">
 <meta name="description" content="BOSS FIRE. Drop into Ember Cay against 15 bots. Earn a second chance with timed Boss Orders, dash through the storm and be the last pilot standing. A free single-player browser battle royale.">
-<link rel="stylesheet" href="look.css?v=6">
+<link rel="stylesheet" href="look.css?v=7">
 <link rel="preload" as="image" href="rook-elite.jpg">
+<link rel="preload" as="image" href="sahil-elite.jpg" fetchpriority="low">
+<link rel="preload" as="image" href="arin-elite.jpg" fetchpriority="low">
 </head>
 <body data-mode="lobby">
 <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -34,7 +36,7 @@
  <div id="turntable" title="Drag to turn pilot. Click to zoom."></div>
  <section id="hangar" aria-label="Pilot selection">
   <small>CHOOSE PILOT</small><div id="lineup"></div>
-  <button id="view3d" aria-label="Switch between Rook artwork and 3D model">3D VIEW</button><div id="kitRow"><button id="outfit" aria-label="Switch 3D outfit" title="Switch outfit"><svg><use href="#vest"/></svg><span id="kitName">Field</span><b>›</b></button>
+  <button id="view3d" aria-label="Switch between hero artwork and playable 3D model">3D VIEW</button><div id="kitRow"><button id="outfit" aria-label="Switch 3D outfit" title="Switch outfit"><svg><use href="#vest"/></svg><span id="kitName">Field</span><b>›</b></button>
    <button id="previewRun" aria-label="Preview running" title="Preview running" aria-pressed="false"><svg><use href="#step"/></svg></button>
    <button id="portraitZoom" aria-label="Inspect pilot" title="Inspect pilot"><svg><use href="#scope"/></svg></button></div>
  </section>
@@ -65,4 +67,4 @@
 </div>
 <div id="overlay" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="title"><button id="close" aria-label="Close">×</button><div id="overtitle"></div><h2 id="title"></h2><div id="body"></div><div id="actions"></div></section></div>
 <section id="mobileShell" hidden aria-label="BOSS FIRE mobile landscape"><div id="mobileSurface"><iframe id="mobileGame" title="BOSS FIRE" allow="fullscreen" allowfullscreen></iframe><div id="mobileIntro"><div class="mobileEmblem" aria-hidden="true"><svg><use href="#wings"/></svg></div><h2>BOSS<span> FIRE</span></h2><p>EMBER CAY / ISLAND ROYALE</p><button class="gold" id="mobileEnter">PLAY NOW <svg><use href="#screen"/></svg></button><small>Landscape mode · Touch controls</small></div></div></section>
-<script src="scene.js?v=6"></script><script src="actors.js?v=6"></script><script src="audio/config.js?v=6"></script><script src="match.js?v=6"></script><script src="audio/manager.js?v=6"></script><script src="boss.js?v=6"></script><script src="play.js?v=6"></script></body></html>
+<script src="scene.js?v=7"></script><script src="actors.js?v=7"></script><script src="audio/config.js?v=7"></script><script src="match.js?v=7"></script><script src="audio/manager.js?v=7"></script><script src="boss.js?v=7"></script><script src="play.js?v=7"></script></body></html>

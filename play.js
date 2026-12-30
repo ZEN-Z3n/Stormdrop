@@ -151,13 +151,13 @@ function refreshMenu(){
  $('ruleName').textContent=stats.orders?'BOSS ORDERS':'CLASSIC ROYALE';
  if(!stats.audio)silenceRadio();
  document.body.classList.toggle('touch',stats.touch);
- $('kitName').textContent=stats.rigs[stats.pilot]?(stats.pilot===0?'Elite':'Field'):'Classic';
+ $('kitName').textContent=stats.rigs[stats.pilot]?['Elite','Regal','Frost'][stats.pilot]:'Classic';
  $('outfit').setAttribute('aria-label','Change outfit, currently '+$('kitName').textContent);
  $('location').textContent=spots[stats.site].name;
  $('pilotName').textContent=pilots[stats.pilot].toUpperCase();
  $('lineup').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stats.pilot)));
- $('level').textContent=eliteRook()?'LV 99':'LV '+String(1+floor(stats.xp/500)).padStart(2,'0');
- $('level').title=eliteRook()?'Rook Elite showcase level · Career tracks earned XP':'Career level';
+ $('level').textContent=elitePilot()?'LV 99':'LV '+String(1+floor(stats.xp/500)).padStart(2,'0');
+ $('level').title=elitePilot()?'Showcase level · Career tracks earned XP':'Career level';
  $('xp').style.width=max(4,stats.xp%500/5)+'%';
  $('mute').querySelector('use').setAttribute('href','#sound'+Number(stats.audio));$('mute').title=stats.audio?'Mute':'Unmute';
  let map=$('mapCard');paintMap(map.getContext('2d'),349,95,116,false);
@@ -200,7 +200,7 @@ function settings(back=closePanel){
  }
 }
 function guide(back=closePanel){
- showPanel('EMBER CAY  /  SOLO','Field guide','<p><b>Be the last pilot standing.</b> Choose a landing zone and a weapon before deploying against 15 bots. Stay inside the shrinking blue circle.</p>'+radioHelp+'<p><b>Outfits</b> &nbsp; Tap the vest for Classic or tactical gear. Elite Rook has a cinematic portrait. Tap 3D or drag the hero to inspect the playable model. LV 99 is the Elite skin badge. Career XP stays separate. Tap the runner to preview movement, drag to turn your pilot and tap the magnifier to zoom.</p><p><b>Boss Radio</b> · The equalizer toggles music and announcements. Choose Match mode using the button above the title. Settings lets you load personal audio tracks and adjust levels. A direct head hit deals double damage. Get two KOs within five seconds for a double KO.</p><p><b>Precision drop</b> &nbsp; Press Space or tap Jump as the marker reaches gold. Steer with WASD or the stick. Jump manually and land inside the gold circle for a full shield. Miss the jump and your pilot exits automatically.</p><p><b>Desktop</b> · WASD to move, Shift to sprint. Drag to look or use Q and E. Hold left click or F to fire, right click to zoom. C faces the nearest visible rival. X swaps weapons, R reloads, H heals and Esc pauses.</p><p><b>Touch</b> · Drag the left stick to walk or push to the edge to sprint. Swipe the right side to aim. Hold FIRE and slide to track a rival as you shoot. Tap the crosshair to turn to a rival or the magnifier to zoom. Tap the circular arrow to reload, + to heal and Swap to change weapons. Enable Touch controls in Settings if needed.</p><p><b>Wing Dash</b> · Press Space or tap the wings. A knockout instantly recharges your dash. Walk over green, blue and gold crates for medkits, armor and ammo.</p><p>Use a modern browser on phone or computer. Landscape view recommended.</p>',[['Got it',back]],back)
+ showPanel('EMBER CAY  /  SOLO','Field guide','<p><b>Be the last pilot standing.</b> Choose a landing zone and a weapon before deploying against 15 bots. Stay inside the shrinking blue circle.</p>'+radioHelp+'<p><b>Outfits</b> &nbsp; Tap the vest for Classic or tactical gear. All three tactical outfits have cinematic portraits. Tap 3D or drag the hero to inspect the playable model. LV 99 is a showcase badge for tactical outfits. Career XP stays separate. Tap the runner to preview movement, drag to turn your pilot and tap the magnifier to zoom.</p><p><b>Boss Radio</b> · The equalizer toggles music and announcements. Choose Match mode using the button above the title. Settings lets you load personal audio tracks and adjust levels. A direct head hit deals double damage. Get two KOs within five seconds for a double KO.</p><p><b>Precision drop</b> &nbsp; Press Space or tap Jump as the marker reaches gold. Steer with WASD or the stick. Jump manually and land inside the gold circle for a full shield. Miss the jump and your pilot exits automatically.</p><p><b>Desktop</b> · WASD to move, Shift to sprint. Drag to look or use Q and E. Hold left click or F to fire, right click to zoom. C faces the nearest visible rival. X swaps weapons, R reloads, H heals and Esc pauses.</p><p><b>Touch</b> · Drag the left stick to walk or push to the edge to sprint. Swipe the right side to aim. Hold FIRE and slide to track a rival as you shoot. Tap the crosshair to turn to a rival or the magnifier to zoom. Tap the circular arrow to reload, + to heal and Swap to change weapons. Enable Touch controls in Settings if needed.</p><p><b>Wing Dash</b> · Press Space or tap the wings. A knockout instantly recharges your dash. Walk over green, blue and gold crates for medkits, armor and ammo.</p><p>Use a modern browser on phone or computer. Landscape view recommended.</p>',[['Got it',back]],back)
 }
 let prior='live';
 function pause(){
@@ -396,11 +396,12 @@ function bind(){
  window.addEventListener('resize',resize);
 }
 let inspect=false;
-function eliteRook(){return stats.pilot===0&&stats.rigs[0]===1}
+function elitePilot(){return stats.rigs[stats.pilot]===1}
 function syncPortrait(){
- const cinematic=eliteRook()&&!inspect&&!runPreview;
+ $('lobby').setAttribute('data-pilot',String(stats.pilot));
+ const cinematic=elitePilot()&&!inspect&&!runPreview;
  $('lobby').classList.toggle('cinematic',cinematic);
- $('view3d').hidden=!eliteRook();
+ $('view3d').hidden=!elitePilot();
  $('view3d').textContent=cinematic?'3D VIEW':'HERO ART';
  $('view3d').setAttribute('aria-pressed',String(!cinematic))
 }
@@ -439,7 +440,7 @@ function lobbyFrame(dt){
 function main(now){
  mix.pump();
  let dt=clamp((now-timeLast)/1000,0,.105),frameSeconds=dt;timeLast=now;
- if(mode==='lobby'&&(!eliteRook()||inspect||runPreview)&&!document.hidden&&now-studioTime>(gl?32:65)){
+ if(mode==='lobby'&&(!elitePilot()||inspect||runPreview)&&!document.hidden&&now-studioTime>(gl?32:65)){
   let delta=min(.08,(now-studioTime)/1000);studioTime=now;lobbyFrame(delta)
  }
  if(mode==='live'||mode==='drop'){
