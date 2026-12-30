@@ -9,10 +9,10 @@ const captions={
  duel:'Ab sirf do khiladi bache hain.',win:'Baazi tumhari hai. Kya jeet hai!',out:'Aaj ka safar yahin khatam hota hai.',
  combo:'Lagataar do shikaar!',storm:'Toofaan aa raha hai. Bhaago!'
 };
-let channel={clip:null,buffer:null,rank:0,busy:0,beat:0,step:0,caption:'',until:0,fx:null};
+let channel={buffer:null,rank:0,busy:0,beat:0,step:0,caption:'',until:0,fx:null};
 let orders={task:null,total:0,enabled:false};
 function silenceRadio(){
- if(channel.clip){try{channel.clip.stop()}catch{}channel.clip=null}
+ 
  channel.busy=channel.rank=channel.beat=channel.step=0;
  channel.caption='';channel.until=0;
  if(channel.fx){channel.fx.disconnect();channel.fx=null}
@@ -20,7 +20,7 @@ function silenceRadio(){
 }
 function radioBus(){
  if(!channel.fx){
-  channel.out=audio.createGain();channel.out.connect(audio.destination);
+  channel.out=audio.createGain();channel.out.connect(mix.master||audio.destination);
   channel.fx=audio.createGain();channel.fx.connect(channel.out);
   // Two fading reflections in the arena. A separate dry path keeps the cue legible.
   for(let [time,weight] of [[.139,.17],[.317,.09]]){
@@ -60,15 +60,12 @@ function broadcast(key,rank=2){
  const [,at,span]=hostSheet.find(q=>q[0]===key);
  if(t<channel.busy&&rank<channel.rank)return;
  channel.rank=rank;channel.busy=t+span;channel.caption=captions[key];channel.until=t+span;
- if(channel.clip){try{channel.clip.stop()}catch{}channel.clip=null}
+ 
  if(!stats.audio||!audio||document.hidden)return;
  sting(key);
  if(!stats.host||!channel.buffer)return;
- let source=audio.createBufferSource(),gain=audio.createGain(),start=audio.currentTime+.15;
- source.buffer=channel.buffer;source.connect(gain);gain.connect(radioBus());
- gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(.9,start+.025);
- gain.gain.setValueAtTime(.9,start+span-.052);gain.gain.linearRampToValueAtTime(0,start+span);
- source.start(start,at,span);channel.clip=source
+ if(key==='out'&&mix.current?.key==='death'||key==='combo'&&mix.current?.key==='multi')return;
+ mix.enqueue({key,buffer:channel.buffer,at,duration:span,priority:rank,ttl:2.5})
 }
 // Record a single position per sweep. Players can dodge the next pulse by moving.
 function duelSweep(){
@@ -122,7 +119,7 @@ async function loadHost(file,status){
   if(Math.abs(data.duration-54.5)>.08)throw Error();
   if($('hostStatus')!==status||!stats.audio||document.hidden)return;
   channel.buffer=data;stats.host=true;save();silenceRadio();broadcast('welcome');
-  $('hostOpt').textContent='ON';
+  $('hostOpt').disabled=false;$('hostOpt').textContent='ON';
   status.textContent='Voice loaded for this tab. Tap Preview to listen again.'
  }catch{status.textContent='Choose the 54.5 second WAV with the 14 timed calls.'}
 }
@@ -293,8 +290,8 @@ function drawBossHUD(k,mapX,mapY,r){
 }
 const radioHelp='<p><b>Boss Orders</b> · Race to the beacon, freeze for 3 seconds, cover 20 m without shooting, or knock out the marked pilot. Firing resets your run. Turn and shoot freely during Freeze as long as your feet stay still.</p><p>Each order earns <b>25 XP</b> and restores up to <b>25 shield</b>. Finish two in one match to revive once with 55 HP, 25 shield and brief protection. Warm-up gives practice only.</p><p><b>Final duel</b> · A stereo ping marks your last rival every 5 seconds. Check the gold ripple on your map. It shows where they were when the sound played. Choose Classic in Boss Radio to play without orders, revives or pings.</p>';
 function ordersPanel(){
- const close=()=>{silenceRadio();closePanel()};
- showPanel('EMBER CAY   /   MATCH MODE','Boss Radio',
+ const close=()=>{mix.clearVoice();silenceRadio();closePanel()};
+ showPanel('EMBER CAY   /   MATCH MODE','Match mode',
   '<div class="radioCard"><span class="eq"><i></i><i></i><i></i><i></i><i></i></span><span><b id="callText">Do task poore karo. Ek aur mauka pao.</b><small id="callLine">BOSS ORDERS &nbsp; / &nbsp; HINGLISH</small></span></div>'+
   '<div class="orderModes"><button id="pickBoss" aria-pressed="'+stats.orders+'"><b>Boss Orders</b><small>Timed tasks + one revive</small></button><button id="pickClassic" aria-pressed="'+!stats.orders+'"><b>Classic</b><small>Survival only</small></button></div>'+
   '<p id="orderInfo">'+(stats.orders?'Follow the gold signal. Clear two orders in one round for a second chance.':'The same island and 15 rivals. No orders, bonus XP or revive.')+'</p>',
@@ -313,15 +310,17 @@ function ordersPanel(){
  }
 }
 function setupHost(){
- if(!channel.buffer)$('hostOpt').textContent='ADD';
+ $('hostOpt').onclick=()=>{stats.host=!stats.host;$('hostOpt').textContent=stats.host?'ON':'OFF';save();mix.clearVoice()};
+ $('hostOpt').textContent=stats.host?'ON':'OFF';
+ if(!channel.buffer)$('hostOpt').disabled=true;
  else $('hostStatus').textContent='Voice track loaded for this tab.';
  $('addHost').onclick=()=>$('masterInput').click();
  $('masterInput').onchange=e=>{loadHost(e.target.files[0],$('hostStatus'));e.target.value=''};
  $('previewHost').onclick=()=>{
   if(!stats.audio||!stats.host){$('hostStatus').textContent='Enable Sound and Hindi voice to listen.';return}
   if(!channel.buffer){$('hostStatus').textContent='Choose the 54.5 second host WAV first.';return}
-  soundOn();silenceRadio();broadcast('welcome')
+  soundOn();silenceRadio();mix.paused=false;broadcast('welcome')
  }
 }
-const hostPanel='<details class="hostPanel"><summary>Local voice track</summary><p id="hostStatus">Choose a 54.5 second host WAV for the 14 timed calls. Playback stays in this tab.</p><input hidden id="masterInput" type="file" accept=".wav,audio/wav"><div><button id="addHost">Choose WAV</button><button id="previewHost">Preview</button></div></details>';
+const hostPanel='<details class="hostPanel"><summary>Timed Hindi track · 54.5s WAV</summary><div class="option">Use timed calls<button id="hostOpt"></button></div><p id="hostStatus">Choose a 54.5 second host WAV for the 14 timed calls. Playback stays in this tab.</p><input hidden id="masterInput" type="file" accept=".wav,audio/wav"><div><button id="addHost">Choose WAV</button><button id="previewHost">Preview</button></div></details>';
 

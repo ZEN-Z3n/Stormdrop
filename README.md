@@ -6,7 +6,7 @@ Time your jump over Ember Cay, glide into the gold circle for a full shield, and
 
 ## Boss Radio
 
-Tap the equalizer in the lobby to preview the signals, or switch between Boss Orders and Classic. The timer, Hinglish captions and gold markers work on mute. Earn 25 XP and restore up to 25 shield per order. Two successful orders grant one automatic revive per round. It restores 55 HP, 25 shield and the current magazine, with brief protection. The last two pilots enter a duel without new orders.
+The equalizer in the lobby and on the HUD toggles the music and announcements together. Use the button above the title to switch between Boss Orders and Classic. The timer, Hinglish captions and gold markers work on mute. Earn 25 XP and restore up to 25 shield per order. Two successful orders grant one automatic revive per round. It restores 55 HP, 25 shield and the current magazine, with brief protection. The last two pilots enter a duel without new orders.
 
 - **Signal** — reach the floating gold beacon.
 - **Freeze** — keep your feet still for 3 seconds. You can turn and shoot.
@@ -16,9 +16,23 @@ Tap the equalizer in the lobby to preview the signals, or switch between Boss Or
 
 The heartbeat speeds up at low HP, outside the ring, in the last four seconds of an order and during a duel. Settings can mute that layer independently. A 54.5-second, 14-cue WAV can be selected for local voice playback in Settings. It stays in memory until you reload the tab. No recorded voice is bundled.
 
+## Add your own sounds
+
+The game works without external recordings. Add original or licensed MP3 or WAV files to the [audio folder](audio/) and edit [audio/config.js](audio/config.js) to match the exact filenames, including capitalization. Use a short seamless loop to limit decoded memory on phones. List more than one clip in a category for random selection. You can also try tracks privately from Settings → Custom audio → Load files. This uses matching names and accepts either extension for the current tab.
+
+| Event | Default file |
+| --- | --- |
+| Gameplay loop | bg_biggboss_theme.mp3 |
+| Announcements | bb_chahte_hain.mp3, bb_warning.mp3 |
+| Knockout | mc_stan_kill.mp3, bb_eliminate.mp3, dialogue_1.mp3 |
+| Headshot or double KO | headshot_dialogue.mp3 |
+| Death or second chance | death_roast.mp3 |
+
+Music starts at 27%. Announcements fire when the ring begins to close, then at random 60–90 second intervals. While any line plays, music drops to one fifth of its selected level. There is one voice channel, a bounded priority queue, and a 1.5 second gap between clips. Shooting a rival in the head deals double damage. A finishing headshot takes precedence over a normal kill, and two KOs within five seconds trigger the multi-kill category. Sound preferences persist in this browser. No television audio or celebrity recordings are distributed.
+
 ## First flight
 
-- Choose Rook, Sahil or Arin in the lobby. Drag the character to rotate and click or tap to zoom in. Tap the vest to switch between Classic and Field gear. The running icon previews your stride. Pilot and outfit choices carry into the match.
+- Choose Rook, Sahil or Arin in the lobby. Rook Elite opens with cinematic key art. Select 3D View for the interactive model. LV 99 is the Elite badge, while Career shows your earned level. Drag the character to rotate and click or tap to zoom in. Tap the vest to switch between Classic and Field gear. The running icon previews your stride. Pilot and outfit choices carry into the match.
 - Try **Warm-up** for 20 seconds of target practice. It leaves your career stats untouched.
 - In **Armory**, select a primary. You also carry a second weapon. Choose one of three landing areas on the map card and press **Deploy**.
 - Jump as the marker reaches gold. Steer into the marked circle for full shields. If you wait, the aircraft drops you automatically.

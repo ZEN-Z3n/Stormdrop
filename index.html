@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101720">
 <meta name="description" content="BOSS FIRE. Drop into Ember Cay against 15 bots. Earn a second chance with timed Boss Orders, dash through the storm and be the last pilot standing. A free single-player browser battle royale.">
-<link rel="stylesheet" href="look.css?v=5">
-<link rel="preload" as="image" href="runway.jpg">
+<link rel="stylesheet" href="look.css?v=6">
+<link rel="preload" as="image" href="rook-elite.jpg">
 </head>
 <body data-mode="lobby">
 <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -29,18 +29,18 @@
 <symbol id="swap" viewBox="0 0 24 24"><path d="M2 7h19l-4-4m5 14H3l4 4"/></symbol>
 </defs></svg>
 <div id="backdrop"></div><canvas id="world"></canvas><canvas id="hud" aria-label="Ember Cay battle"></canvas>
-<main id="lobby">
+<main id="lobby" class="cinematic">
  <div id="poster"></div><div id="ash"></div>
  <div id="turntable" title="Drag to turn pilot. Click to zoom."></div>
  <section id="hangar" aria-label="Pilot selection">
   <small>CHOOSE PILOT</small><div id="lineup"></div>
-  <div id="kitRow"><button id="outfit" aria-label="Switch 3D outfit" title="Switch outfit"><svg><use href="#vest"/></svg><span id="kitName">Field</span><b>›</b></button>
+  <button id="view3d" aria-label="Switch between Rook artwork and 3D model">3D VIEW</button><div id="kitRow"><button id="outfit" aria-label="Switch 3D outfit" title="Switch outfit"><svg><use href="#vest"/></svg><span id="kitName">Field</span><b>›</b></button>
    <button id="previewRun" aria-label="Preview running" title="Preview running" aria-pressed="false"><svg><use href="#step"/></svg></button>
    <button id="portraitZoom" aria-label="Inspect pilot" title="Inspect pilot"><svg><use href="#scope"/></svg></button></div>
  </section>
  <header><div class="profile"><i><svg><use href="#wings"/></svg></i><div><strong><span id="pilotName">ROOK</span> <em id="level">LV 01</em></strong><div class="rail"><span id="xp"></span></div></div></div>
- <nav><button id="radio" aria-label="Boss Radio and game modes" title="Boss Radio and game modes"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="radioName">BOSS RADIO</span></button><button id="mute" aria-label="Toggle sound" title="Sound"><svg><use href="#sound1"/></svg></button><button id="expand" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#screen"/></svg></button><button id="settings" title="Settings" aria-label="Settings"><svg><use href="#cog"/></svg></button></nav></header>
- <section id="wordmark"><div class="eyebrow"><b></b><span id="ruleName">BOSS ORDERS</span></div>
+ <nav><button id="radio" aria-label="Toggle Boss Radio" title="Toggle Boss Radio"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="radioName">BOSS RADIO</span></button><button id="mute" aria-label="Toggle sound" title="Sound"><svg><use href="#sound1"/></svg></button><button id="expand" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#screen"/></svg></button><button id="settings" title="Settings" aria-label="Settings"><svg><use href="#cog"/></svg></button></nav></header>
+ <section id="wordmark"><button class="eyebrow" id="chooseMode" title="Match mode"><b></b><span id="ruleName">BOSS ORDERS</span><i>⌄</i></button>
  <h1>BOSS<span> FIRE</span></h1></section>
  <div class="menu"><button id="gear"><svg><use href="#box"/></svg>Armory</button><button id="career"><svg><use href="#stats"/></svg>Career</button><button id="guide"><svg><use href="#book"/></svg>Field guide</button></div>
  <footer><span></span><b>Ember Cay</b><small> / </small><button id="warm"><svg><use href="#target"/></svg> Warm-up &nbsp;20s</button></footer>
@@ -52,6 +52,7 @@
 <div id="playing" hidden>
  <button id="jumpBtn" class="gold"><svg><use href="#para"/></svg>Jump</button>
  <button id="swapBtn" aria-label="Swap weapon"><svg><use href="#swap"/></svg>Swap</button>
+ <button id="hudRadio" aria-label="Toggle Boss Radio"><span class="eq"><i></i><i></i><i></i><i></i><i></i></span></button>
  <button id="pauseGame" aria-label="Pause game" title="Pause"><svg><use href="#pause"/></svg></button>
  <div id="touchKeys"><div id="stick" aria-label="Movement joystick"><i></i><span>MOVE</span></div>
  <button id="scopeBtn" aria-label="Toggle zoom" aria-pressed="false"><svg><use href="#scope"/></svg></button>
@@ -64,4 +65,4 @@
 </div>
 <div id="overlay" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="title"><button id="close" aria-label="Close">×</button><div id="overtitle"></div><h2 id="title"></h2><div id="body"></div><div id="actions"></div></section></div>
 <section id="mobileShell" hidden aria-label="BOSS FIRE mobile landscape"><div id="mobileSurface"><iframe id="mobileGame" title="BOSS FIRE" allow="fullscreen" allowfullscreen></iframe><div id="mobileIntro"><div class="mobileEmblem" aria-hidden="true"><svg><use href="#wings"/></svg></div><h2>BOSS<span> FIRE</span></h2><p>EMBER CAY / ISLAND ROYALE</p><button class="gold" id="mobileEnter">PLAY NOW <svg><use href="#screen"/></svg></button><small>Landscape mode · Touch controls</small></div></div></section>
-<script src="scene.js?v=5"></script><script src="actors.js?v=5"></script><script src="match.js?v=5"></script><script src="boss.js?v=5"></script><script src="play.js?v=5"></script></body></html>
+<script src="scene.js?v=6"></script><script src="actors.js?v=6"></script><script src="audio/config.js?v=6"></script><script src="match.js?v=6"></script><script src="audio/manager.js?v=6"></script><script src="boss.js?v=6"></script><script src="play.js?v=6"></script></body></html>

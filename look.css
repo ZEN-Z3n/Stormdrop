@@ -347,3 +347,49 @@ body.boss-shell > :not(#mobileShell):not(script):not(.symbols){display:none!impo
 .hostPanel div{display:flex;gap:10px}.hostPanel button{padding:8px 14px;color:#ffd072;background:#0a151e}
 @media(max-width:650px){#radio{padding:0 9px}#radio span+span{display:none}nav{gap:6px}.eq{gap:2px}}
 @media(prefers-reduced-motion:reduce){.eq i{animation:none;transform:scaleY(.5)}.eq i:nth-child(2n){transform:scaleY(1)}}
+
+/* Elite key art stays separate from the orbitable WebGL model. */
+#lobby.cinematic{background:#241a19 url('rook-elite.jpg') center/cover no-repeat}
+#lobby.cinematic #poster{display:block;background:url('rook-elite.jpg') center/auto 100% no-repeat;mask-image:none}
+#lobby.cinematic:before{background:linear-gradient(90deg,#140c0a85,transparent 36%,transparent 68%,#0f0a0a55),linear-gradient(0deg,#12090996,transparent 23%,transparent 92%,#11101a26)}
+@media(min-aspect-ratio:16/9){
+ #lobby.cinematic #poster{mask-image:linear-gradient(90deg,transparent calc(50% - 88.8vh),black calc(50% - 69vh),black calc(50% + 69vh),transparent calc(50% + 88.8vh))}
+}
+#wordmark h1,#wordmark h1 span{color:#ffcd58;background:linear-gradient(#fff6cc 7%,#ffda72 39%,#faad2d 56%,#ffca54 67%,#f29424 93%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none}
+#wordmark h1{filter:drop-shadow(1px 3px 0 #843e0d) drop-shadow(0 4px 4px #190e07ba);padding-right:.18em}
+#chooseMode{display:flex;font-size:clamp(11px,1vw,17px);letter-spacing:.18em;color:#fff2cd;border:1px solid #f6c77878;border-left:3px solid #ffba29;background:#140f0dd4;padding:.45em .94em;min-height:30px;text-shadow:0 1px #1d140e;border-radius:2px}
+#chooseMode i{color:#ffcf55;font-style:normal;line-height:.7;translate:0 -.1em;font-size:1.5em}
+#chooseMode b{width:1.65em}
+#view3d{font-size:clamp(11px,1.2vh,15px);letter-spacing:.12em;min-height:33px;border:1px solid #ffbb3994;padding:6px 13px;font-weight:900;background:#170f0dcf;color:#ffcd70}
+#hangar #view3d{order:4}
+#view3d:before{content:'◇';font-size:15px;line-height:1}
+#lobby .menu button{border-left-color:#ffc04a;background:linear-gradient(100deg,#100e11ed,#160f0b99 76%,transparent)}
+#lobby .profile,#lobby #landing{background-color:#130e0bc4}
+#lobby #landing{border-left-color:#ffb637}
+#lobby #landing small,#lobby #landing svg{color:#ffd280}
+#deploy{background:linear-gradient(105deg,#ffdc6b,#ffb521 50%,#ff9415);color:#20140a}
+#hudRadio{position:absolute;top:max(58px,calc(var(--inset-top) + 54px));right:max(10px,calc(var(--inset-right) + 6px));width:42px;height:40px;background:#061422df;border:1px solid #ffce6c99;border-radius:4px;font-size:12px}
+#hudRadio[aria-pressed=false] .eq i,#radio[aria-pressed=false] .eq i{animation:none;transform:scaleY(.13);background:#b5b3b4}
+#radio[aria-pressed=false],#hudRadio[aria-pressed=false]{color:#c2c1c1;border-color:#b2c3ce6e;background:#12202cdb}
+#panel .mixer{margin:6px 0;background:#08131bc9;padding:8px 15px;border-left:3px solid #ffbd32}
+#panel .fader{display:grid;grid-template-columns:1.2fr 1fr 46px;align-items:center;gap:10px;min-height:42px}
+#panel .fader input{accent-color:#ffbe37;touch-action:none;min-width:0;width:100%}
+#panel .fader output{text-align:right;color:#ffcf67;font-variant-numeric:tabular-nums}
+#panel .fileList{font:12px/1.55 monospace;overflow-wrap:anywhere;color:#a4b4c2;user-select:text}
+#panel .hostPanel{padding:6px 0}#panel summary{min-height:26px}
+#panel .option{padding:9px 4px}#body .hostPanel[open]{border-top:1px solid #ffffff18}
+@media (max-height:510px) and (orientation:landscape){
+ #chooseMode{min-height:25px;font-size:10px;padding:3px 8px}#wordmark{top:17%}
+ #view3d{min-height:30px;padding:4px 10px}
+ #hangar{top:18%}#kitRow button{min-height:33px}
+}
+@media (max-height:335px) and (orientation:landscape){
+ #hangar{top:19%;gap:3px}#hangar #view3d{min-height:26px}
+ #wordmark{top:18%}#wordmark h1{font-size:10vh}.menu{top:42%}
+ #kitRow button{min-height:28px}
+}
+@media(max-aspect-ratio:4/5){
+ #lobby.cinematic #poster{background-size:auto 76%;background-position:center 25%;mask-image:linear-gradient(transparent,black 12%,black 55%,transparent 82%)}
+ #lobby.cinematic{background:#181310}#wordmark #chooseMode{display:flex}
+ #panel .fader{font-size:13px;grid-template-columns:1.2fr 1fr 37px;gap:6px}
+}

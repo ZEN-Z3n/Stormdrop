@@ -9,7 +9,7 @@ const weapons=[
 const lootColors=[0x55e6a0,0x44d9ff,0xffba31], lootNames=['MEDKIT','SHIELD','AMMO'];
 const names=['Rook','Vega','Nyx','Kestrel','Drift','Iris','Rio','Mica','Haze','Rune','Flint','Sage','Pulse','Koa','Sol','Nim'];
 const detectedTouch=navigator.maxTouchPoints>0||!!window.matchMedia?.('(any-pointer: coarse)').matches;
-const defaults={pilot:0,rigs:[1,1,1],matches:0,wins:0,kos:0,xp:0,best:0,gun:0,site:2,audio:true,pulse:true,orders:true,host:true,sens:1,assist:true,touch:detectedTouch};
+const defaults={pilot:0,rigs:[1,1,1],matches:0,wins:0,kos:0,xp:0,best:0,gun:0,site:2,audio:true,radio:true,...BOSS_AUDIO.defaults,pulse:true,orders:true,host:true,sens:1,assist:true,touch:detectedTouch};
 try{stats={...defaults,...JSON.parse(localStorage.getItem('stormdrop1')||'{}')}}catch{stats={...defaults}}
 if(!Array.isArray(stats.rigs)||stats.rigs.length!==3)stats.rigs=[1,1,1];
 if(detectedTouch&&!stats.touchManual)stats.touch=true;
@@ -18,12 +18,9 @@ const save=()=>{try{localStorage.setItem('stormdrop1',JSON.stringify(stats))}cat
 const gun=()=>weapons[weaponSlots[slot]?.id??stats.gun],alive=()=>fighters.filter(a=>a.hp>0);
 let audio,noise;
 function soundOn(){
- if(!stats.audio)return;
- try{if(!audio){
-  audio=new (window.AudioContext||window.webkitAudioContext)();
-  noise=audio.createBuffer(1,floor(audio.sampleRate*.24),audio.sampleRate);let b=noise.getChannelData(0);
-  for(let i=0;i<b.length;i++)b[i]=rand(-1,1)
- }if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}
+ prepareAudio();
+ if(audio?.state==='suspended')audio.resume().catch(()=>{});
+ mix.sync()
 }
 function sfx(f,d=.2,v=.07,to=f,delay=0,type='sine',destination=null){
  if(!audio||!stats.audio)return;
@@ -31,7 +28,7 @@ function sfx(f,d=.2,v=.07,to=f,delay=0,type='sine',destination=null){
  if(type==='noise'){o=audio.createBufferSource();o.buffer=noise;let filter=audio.createBiquadFilter();filter.frequency.value=f;filter.type='lowpass';o.connect(filter);filter.connect(g)}
  else{o=audio.createOscillator();o.type=type;o.frequency.setValueAtTime(f,time);o.frequency.exponentialRampToValueAtTime(to,time+d);o.connect(g)}
  g.gain.setValueAtTime(.0001,time);g.gain.exponentialRampToValueAtTime(v,time+.005);g.gain.exponentialRampToValueAtTime(.0001,time+d);
- g.connect(destination||audio.destination);o.start(time);o.stop(time+d+.01)
+ g.connect(destination||mix.master||audio.destination);o.start(time);o.stop(time+d+.01)
 }
 function chime(n=0){sfx(520+n,.12,.055,700+n);sfx(880+n,.21,.047,1140+n,.09)}
 function notice(str,d=2.1){toast=str;toastTime=d}
@@ -59,6 +56,7 @@ function practice(){
   notice(stats.touch?'Drag to aim  /  Hold FIRE':'Press C to lock, then hold F',3);viewCam()
 }
 function finishPractice(){
+  mix.finish(false);
   silenceRadio();
   mode='end';resetInputs();$('playing').hidden=true;chime();
   showPanel('PILOT TRAINING','Warm-up complete',summary([[me.ko,'Targets hit'],[orders.total,'Orders'],[gun().name,'Final weapon']])+
@@ -96,7 +94,7 @@ function deploy(training=false){
  flight={phase:'plane',time:0,target:{x:me.x,z:me.z},manual:false,roll:0};
  me.alt=51;me.x-=sin(me.yaw)*36;me.z-=cos(me.yaw)*36;
  mode='drop';document.body.dataset.mode='drop';document.body.dataset.flight='plane';$('lobby').hidden=true;$('playing').hidden=false;timeLast=performance.now();
- beginRadio(training===true);sfx(80,.83,.12,300);sfx(440,.53,.06,160,.2);viewCam()
+ mix.begin(training===true);beginRadio(training===true);sfx(80,.83,.12,300);sfx(440,.53,.06,160,.2);viewCam()
 }
 function swapGun(){
  if(mode!=='live'||me.heal>0)return;
@@ -219,7 +217,12 @@ function dash(){
  if(mode!=='live'||me.dash>0)return;
  me.dash=6;me.boost=.38;me.heal=0;sfx(390,.38,.12,80);sfx(800,.22,.1,400,0,'noise')
 }
-function damage(a,n,by){
+function headHit(target){
+ // Only a reticle actually over the projected head counts, even with assisted targeting.
+ const p=project(target.x,1.69+target.alt,target.z);
+ return !!p&&hypot(p.x-W/2,p.y-H/2)<=clamp(.15*p.k,4,31)
+}
+function damage(a,n,by,head=false){
  if(a===me&&orders.immune>0)return;
  if(a.hp<=0)return;
  let shield=by?min(n,a.shield):0;a.shield-=shield;a.hp=max(0,a.hp-(n-shield));
@@ -232,13 +235,18 @@ function damage(a,n,by){
   sfx(1090,.09,.05,530)
  }
  if(a.hp>0)return;
- if(a===me&&secondChance())return;
+ if(a===me&&secondChance()){mix.emit('knocked');return}
  if(by)by.ko++;
  feed.unshift({txt:(by?by.name:'Storm')+'   ×   '+a.name,life:3.3,mine:by===me});feed=feed.slice(0,3);
  if(a!==me){
   for(let i=0;i<14;i++)sparks.push({x:a.x,y:rand(.4,1.9),z:a.z,vx:rand(-1.9,1.9),vz:rand(-1.9,1.9),vy:rand(1,3),c:i%2?0xffb629:0x60efff,life:rand(.32,.74),r:rand(.055,.145)});
   drops.push({x:a.x,z:a.z,kind:floor(Math.random()*3)});
   if(by===me){me.dash=0;me.reserve+=12;notice('KO  /  '+a.name+'   •   Dash ready',1.8);chime(200)}
+  if(by===me){
+   const multi=elapsed-orders.lastKO<=5;
+   mix.emit(multi?'multi':head?'headshot':'kill');
+   if(head)notice('HEADSHOT   /   '+a.name,1.8)
+  }
   checkKO(a,by);
  }else endMatch(by)
 }
@@ -253,11 +261,12 @@ function shoot(a,b){
  }else a.cd=rand(.54,1.15);
  let start=[a.x+sin(a.yaw)*.78,1.43+a.alt,a.z+cos(a.yaw)*.78],d=b?dist(a,b):45;
  let hit=b&&b.hp>0&&canSee(a,b)&&(yours||Math.random()<(b===me?clamp(.63-d*.011,.21,.64):.49));
- let end=hit?[b.x,1.32+b.alt,b.z]:[a.x+sin(a.yaw)*d+(!yours?rand(-3,3):0),yours?1.47+sin(a.pitch)*d:rand(.3,3.2),a.z+cos(a.yaw)*d];
+ const head=hit&&yours&&headHit(b);
+ let end=hit?[b.x,(head?1.69:1.32)+b.alt,b.z]:[a.x+sin(a.yaw)*d+(!yours?rand(-3,3):0),yours?1.47+sin(a.pitch)*d:rand(.3,3.2),a.z+cos(a.yaw)*d];
  a.flash=.073;shots.push({a:start,b:end,col:yours?0xfff489:0xff8647,life:.069});
  let v=yours?.126:.045*clamp(1-dist(a,me)/61,0,1);
  if(v>.003){sfx(yours?178:131,.166,v,43);sfx(2400,.1,v*1.5,100,0,'noise')}
- if(hit)damage(b,yours?gun().dmg:b===me?floor(rand(5,10)):floor(rand(7,16)),a);
+ if(hit)damage(b,yours?gun().dmg*(head?2:1):b===me?floor(rand(5,10)):floor(rand(7,16)),a,head);
  if(yours&&a.ammo===0)reload()
 }
 function ai(a,dt){
@@ -344,7 +353,7 @@ function updateGame(dt){
   flyIn(dt);
   viewCam();return
  }
- elapsed+=dt;
+ elapsed+=dt;mix.step(dt,elapsed>13);
  let p=clamp((elapsed-13)/116,0,1);
  ring.r=max(.15,92-89*p-max(0,elapsed-129)*.8);ring.x=ring.endX*p;ring.z=ring.endZ*p;
  for(let a of fighters)if(a.hp>0){a.cd-=dt;a.flash-=dt;a.dash-=dt;a.boost-=dt}
