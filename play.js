@@ -204,8 +204,60 @@ function endMatch(by){
  sfx(win?430:260,.83,.14,win?920:62);if(win)chime(390);
  showPanel('EMBER CAY  /  FINAL REPORT',win?'Sky champion':'Placed #'+rank+' of 16',summary([[me.ko,'KOs'],[floor(elapsed)+'s','Survived'],['+'+xp,'XP']])+'<p>'+(win?'The island is yours.':by?'Knocked out by <b>'+by.name+'</b>. Use cover to heal before your next push.':'The storm caught you. Follow the blue circle and dash back to safety.')+'</p>',[['Play again',deploy],['Lobby',lobby,'ghost']],lobby,false)
 }
+async function requestGameFullscreen(){
+ const doc=document,el=doc.documentElement;
+ try{
+  const full=doc.fullscreenElement||doc.webkitFullscreenElement;
+  if(full){const exit=doc.exitFullscreen||doc.webkitExitFullscreen;if(exit)await exit.call(doc);return}
+  const enter=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(enter)await enter.call(el);
+ }catch(e){/* CSS keeps the game in landscape if fullscreen is denied. */}
+ try{if(screen.orientation?.lock&&(doc.fullscreenElement||doc.webkitFullscreenElement||window.matchMedia?.('(display-mode: standalone)').matches))await screen.orientation.lock('landscape')}catch(e){}
+}
+function handheld(){
+ const nav=navigator;
+ return Boolean((nav.userAgentData?.mobile)||/Android|iPhone|iPad|iPod|IEMobile|Mobile/i.test(nav.userAgent||'')||(nav.maxTouchPoints>0&&window.matchMedia?.('(pointer: coarse)').matches)||(nav.maxTouchPoints>1&&/Macintosh/.test(nav.userAgent||'')));
+}
+function embeddedGame(){
+ return Boolean(window.location&&new URLSearchParams(window.location.search).get('bossView')==='1');
+}
+async function expandGame(){
+ if(embeddedGame()&&window.parent!==window){
+  try{if(typeof window.parent.bossFullscreen==='function')return await window.parent.bossFullscreen()}catch(e){}
+  // file: origins may be isolated. The parent verifies the sender.
+  window.parent.postMessage({type:'boss-fire-fullscreen'},'*');return;
+ }
+ if(handheld())return await requestGameFullscreen();
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){}
+}
+function launchMobile(){
+ const shell=$('mobileShell'),frame=$('mobileGame'),intro=$('mobileIntro'),enter=$('mobileEnter');
+ document.body.classList.add('boss-shell');
+ shell.hidden=false;
+ const gameURL=new URL(window.location.href);gameURL.searchParams.set('bossView','1');gameURL.hash='';
+ frame.src=gameURL.href;
+ window.bossFullscreen=requestGameFullscreen;
+ enter.onclick=()=>{
+  intro.hidden=true;
+  requestGameFullscreen();
+ };
+ window.addEventListener('message',event=>{
+  if(event.source===frame.contentWindow&&event.data?.type==='boss-fire-fullscreen')requestGameFullscreen();
+ });
+ const onFullscreenChange=()=>{
+  if(!(document.fullscreenElement||document.webkitFullscreenElement)){
+   try{screen.orientation?.unlock?.()}catch(e){}
+  }
+ };
+ document.addEventListener('fullscreenchange',onFullscreenChange);
+ document.addEventListener('webkitfullscreenchange',onFullscreenChange);
+ // Standalone/mobile browsers may allow an orientation lock without a click.
+ try{
+  if(window.matchMedia?.('(display-mode: standalone)').matches&&screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});
+ }catch(e){}
+}
 function bind(){
- let buttons={warm:practice,gear:armory,landing:chooseDrop,guide:()=>guide(),career,settings:()=>settings(),mute:()=>{stats.audio=!stats.audio;refreshMenu();soundOn();sfx(440)},expand:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('expand').hidden=true}},deploy,pauseGame:pause};
+ let buttons={warm:practice,gear:armory,landing:chooseDrop,guide:()=>guide(),career,settings:()=>settings(),mute:()=>{stats.audio=!stats.audio;refreshMenu();soundOn();sfx(440)},expand:expandGame,deploy,pauseGame:pause};
  Object.entries(buttons).forEach(([id,f])=>{$(id).onclick=()=>{soundOn();sfx(470,.08,.039,270);f()}});
  $('outfit').onclick=()=>{
   stats.rigs[stats.pilot]=1-stats.rigs[stats.pilot];refreshMenu();soundOn();sfx(475,.14,.065,820);
@@ -217,7 +269,7 @@ function bind(){
  };
  $('jumpBtn').onclick=()=>{jump();$('jumpBtn').blur()};
  $('swapBtn').onclick=()=>{swapGun();$('swapBtn').blur()};
- if(!document.fullscreenEnabled)$('expand').hidden=true;
+ if(!document.fullscreenEnabled&&!embeddedGame())$('expand').hidden=true;
  for(let [id,f] of Object.entries({boostBtn:dash,lockBtn:snap,healBtn:heal,reloadBtn:reload}))$(id).onpointerdown=e=>{e.preventDefault();f()};
  // Each thumb owns its pointer until release. It may leave the original button during a drag.
  const stick=$('stick'),fire=$('fireBtn'),scope=$('scopeBtn');
@@ -376,10 +428,11 @@ function main(now){
 }
 function init(){
  resize();makeWorld();
- let c=document.createElement('canvas').getContext('2d');c.font='90px Impact, monospace';let fw=c.measureText('STORMDROP').width;
+ let c=document.createElement('canvas').getContext('2d');c.font='90px Impact, monospace';let fw=c.measureText('BOSS FIRE').width;
  if(fw>485)document.body.classList.add('compact');
  for(let i=0;i<47;i++){let part=document.createElement('i');part.style.cssText='left:'+rand(0,100)+'%;bottom:'+rand(-18,50)+'%;animation-delay:-'+rand(0,8)+'s;animation-duration:'+rand(3,9)+'s;scale:'+rand(.3,1.22);$('ash').appendChild(part)}
  initPilot();bind();refreshMenu();requestAnimationFrame(main)
 }
-init();
+if(window.location&&!embeddedGame()&&window.top===window&&handheld())launchMobile();
+else init();
 

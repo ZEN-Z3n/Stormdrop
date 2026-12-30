@@ -1,6 +1,6 @@
-# Stormdrop
+# BOSS FIRE
 
-[Play Stormdrop in your browser](https://zen-z3n.github.io/Stormdrop/)
+[Play BOSS FIRE in your browser](https://zen-z3n.github.io/Stormdrop/)
 
 Time your jump over Ember Cay, glide into the gold circle for a full shield, and chain knockouts to recharge your wings before the storm closes in.
 
@@ -28,10 +28,10 @@ Time your jump over Ember Cay, glide into the gold circle for a full shield, and
 | Medkit or reload | H or R | Plus or circular arrow |
 | Pause | Esc or P | Pause button |
 
-A modern browser on a computer or touchscreen device is required. Both orientations work. Landscape gives the widest view. Touch controls activate automatically on phones and can be switched on in Settings. Drag in the lower left to place a temporary stick. Your other thumb can aim or fire at the same time. WebGL is recommended. A simpler canvas renderer is available when WebGL is unavailable. The game runs locally in a single tab. Sound starts after interaction. Settings and career records use local browser storage when allowed.
+A modern browser on a computer or touchscreen device is required. Phones and touch tablets open in landscape mode. Tap Play Now to request native fullscreen and landscape orientation. When a browser does not allow an orientation lock, the game rotates its own viewport and remains playable. Desktop play uses the normal window. Both layouts work. Touch controls activate automatically on phones and can be switched on in Settings. Drag in the lower left to place a temporary stick. Your other thumb can aim or fire at the same time. WebGL is recommended. A simpler canvas renderer is available when WebGL is unavailable. The game runs locally in a single tab. Sound starts after interaction. Settings and career records use local browser storage when allowed.
 
 ## About this build
 
-Stormdrop is a solo browser game made with ChatGPT. The pilot meshes, joint animation, island geometry, lighting, sky and shadows are rendered in JavaScript and WebGL. The fictional portraits, garment and environment textures and airstrip backdrop were created with ChatGPT image generation. WebGL is required for the full textured view. The canvas fallback has simplified shading and reduced performance. Effects use Web Audio synthesis. The game uses system fonts and runs without external scripts, accounts or payments.
+BOSS FIRE is a solo browser game made with ChatGPT. The pilot meshes, joint animation, island geometry, lighting, sky and shadows are rendered in JavaScript and WebGL. The fictional portraits, garment and environment textures and airstrip backdrop were created with ChatGPT image generation. WebGL is required for the full textured view. The canvas fallback has simplified shading and reduced performance. Effects use Web Audio synthesis. The game uses system fonts and runs without external scripts, accounts or payments.
 
 To run a local copy, serve this directory with a local static HTTP server, or use the standalone HTML edition. There is no build step.

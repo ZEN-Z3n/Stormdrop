@@ -306,3 +306,24 @@ body.touch #panel{max-width:100%;max-height:calc(100dvh - var(--inset-top) - var
 @media(min-height:401px) and (max-height:510px) and (orientation:landscape){
  #touchKeys #healBtn{left:calc(var(--left) + 2.73 * var(--r));bottom:calc(var(--deck) + .06 * var(--r))}
 }
+
+/* BOSS FIRE — native fullscreen when available, otherwise a landscape viewport
+   rotated as a single interactive frame. Layout and input coordinates remain local to the frame. */
+body.boss-shell{background:#070b10}
+body.boss-shell > :not(#mobileShell):not(script):not(.symbols){display:none!important}
+#mobileShell{position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);overflow:hidden;isolation:isolate;background:#070b10;touch-action:none}
+#mobileSurface{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;transform-origin:top left;background:#101820}
+#mobileGame{position:absolute;inset:0;border:0;width:100%;height:100%;display:block;background:#101820}
+@media(orientation:portrait){
+ #mobileSurface{inset:0 auto auto 100%;width:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));width:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));transform:rotate(90deg)}
+}
+#mobileIntro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(5px,2vh,14px);color:#fff;background:radial-gradient(ellipse at center,#10151dbd,#060c14f0),url('runway.jpg') center / cover;z-index:10;padding:12px 20px}
+#mobileIntro .mobileEmblem{color:#ffca43;display:grid;place-items:center;width:52px;height:48px;filter:drop-shadow(0 2px 9px #0008)}
+#mobileIntro .mobileEmblem svg{width:100%;height:100%}
+#mobileIntro h2{font-family:Impact,Haettenschweiler,'Arial Narrow',sans-serif;font-size:clamp(34px,9vmin,78px);font-style:italic;font-weight:900;letter-spacing:.02em;line-height:1;margin:0;text-shadow:0 3px 8px #000}
+#mobileIntro h2 span{color:#ffbe29}
+#mobileIntro p{font-size:clamp(9px,2.5vmin,15px);font-weight:800;letter-spacing:.24em;color:#ddd;margin:0 0 8px}
+#mobileEnter{margin:0;width:clamp(185px,37vmin,300px);height:clamp(44px,13vmin,62px);font-size:clamp(16px,4.1vmin,21px);gap:12px;font-family:system-ui,sans-serif;font-weight:900;letter-spacing:.06em}
+#mobileIntro small{font-size:clamp(9px,2.8vmin,13px);color:#c7d1d7}
+@media(orientation:portrait){#mobileIntro{gap:7px}}
+@media(max-height:300px) and (orientation:landscape),(max-width:300px) and (orientation:portrait){#mobileIntro .mobileEmblem{width:38px;height:35px}#mobileIntro h2{font-size:33px}#mobileIntro p{margin-bottom:0}#mobileIntro{gap:5px}}

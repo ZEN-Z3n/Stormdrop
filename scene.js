@@ -1,4 +1,4 @@
-/* Stormdrop - Island renderer */
+/* BOSS FIRE - Island renderer */
 'use strict';
 const $=id=>document.getElementById(id),TAU=Math.PI*2,{sin,cos,atan2,hypot,min,max,abs,floor,sqrt}=Math,PI=Math.PI;
 const clamp=(n,a,b)=>max(a,min(b,n)), lerp=(a,b,t)=>a+(b-a)*t,angle=a=>atan2(sin(a),cos(a));
