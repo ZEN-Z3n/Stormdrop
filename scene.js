@@ -61,7 +61,16 @@ function retryMaterials(){
  loadingTextures=true;
  for(const index of missing)atlasRetry[index]()
 }
+// The pilot can move as soon as the face, clothes, kit and armor are ready.
+// Sky and foliage continue to load in the background until a match needs them.
+function pilotReady(){
+ return !loadingTextures||(gl?[0,1,3,6]:[0,1,2,3]).every(i=>atlasReady[i])
+}
 function assetsFinished(){
+ if(pilotReady()){
+  $('lobby').classList.remove('preview-wait');
+  document.body.classList.add('ready')
+ }
  if(atlasReady.some((ok,i)=>!ok&&!assetErrors.includes(i)))return;
  loadingTextures=false;
  $('lobby').classList.remove('preview-wait');
@@ -98,7 +107,7 @@ function setupAtlas(name,index){
  };
  img.onerror=()=>{
   if(generation!==textureGeneration)return;
-  if(!img.retried&&name.indexOf('data:')!==0){img.retried=true;img.src=name+'?v=8';return}
+  if(!img.retried&&name.indexOf('data:')!==0){img.retried=true;img.src=name+'?v=9';return}
   assetErrors.push(index);assetsFinished()
  };
  img.src=name;
@@ -280,6 +289,17 @@ function initGraphics(){
    rgb=mix(rgb,aerial,fog);
    rgb+=vec3(1.,.62,.361)*pow(sideSun,32.)*(.084+.18*fog);
   }
+  if(studio>.5){
+   // Warm edge light from the runway, soft cool fill on the shadow side.
+   float edge=pow(1.-clamp(dot(N,V),0.,1.),2.4);
+   float back=max(dot(N,normalize(vec3(.77,.43,.58))),0.);
+   float sunEdge=edge*back;
+   float fill=clamp(.5-.5*N.x,0.,1.);
+   rgb*=mix(vec3(1.04,.985,.956),vec3(.84,.894,.977),fill);
+   rgb+=vec3(1.,.49,.13)*(.45*sunEdge+.049*back*back);
+   rgb+=vec3(.081,.12,.161)*edge*max(-N.x,0.);
+   rgb*=.81+.19*smoothstep(.015,.53,pos.y);
+  }
   float luma=dot(rgb,vec3(.26,.63,.11));
   rgb=mix(vec3(luma),rgb,fabricPart?1.01:.884);
   rgb=rgb*1.044-.014+vec3(.012,.008,.018);
@@ -344,7 +364,7 @@ function loadCanvasMaterials(){
   img.onload=()=>{if(generation!==textureGeneration)return;canvasMaps[slot]=img;atlasReady[slot]=true;assetsFinished()};
   img.onerror=()=>{
    if(generation!==textureGeneration)return;
-   if(!img.retried&&!name.startsWith('data:')){img.retried=true;img.src=name+'?v=8';return}
+   if(!img.retried&&!name.startsWith('data:')){img.retried=true;img.src=name+'?v=9';return}
    assetErrors.push(slot);assetsFinished()
   };
   img.src=name

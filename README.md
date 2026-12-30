@@ -32,7 +32,7 @@ Music starts at 27%. Announcements fire when the ring begins to close, then at r
 
 ## First flight
 
-- Choose Rook, Sahil or Arin in the lobby. Rook Elite, Sahil Regal and Arin Frost each open with their own cinematic key art. Select 3D View for the interactive model. LV 99 is the tactical outfit badge, while Career shows your earned level. Only the 3D view allows rotation by dragging. Use the magnifier to zoom either view. The artwork stays in place on taps and swipes. Tap the vest to switch between Classic and tactical gear. The running icon starts and stops the 3D stride preview. Pilot and outfit choices carry into the match.
+- Choose Rook, Sahil or Arin. The 3D lobby shows the same animated pilot and gear that enter the match. Drag left or right or use A/D or the arrow keys to turn. Tap your pilot to raise the rifle for a moment. Choose Idle, Walk or Run to change motion. The magnifier zooms, the circular arrow resets the camera, and the vest changes outfits. LV 99 marks tactical gear. Career shows your earned level.
 - Try **Warm-up** for 20 seconds of target practice. It leaves your career stats untouched.
 - In **Armory**, select a primary. You also carry a second weapon. Choose one of three landing areas on the map card and press **Deploy**.
 - Jump as the marker reaches gold. Steer into the marked circle for full shields. If you wait, the aircraft drops you automatically.

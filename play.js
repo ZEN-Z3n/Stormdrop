@@ -179,7 +179,7 @@ function closePanel(){
  $('overlay').hidden=true;document.activeElement?.blur();$('lobby').inert=false
 }
 function showPanel(kicker,title,body,buttons,exit,canClose=true){
- stopOrbit();
+ stopOrbit();if(mode==='lobby')pressed.clear();
  $('lobby').inert=true;$('overlay').hidden=false;$('overtitle').textContent=kicker;$('title').textContent=title;
  $('body').innerHTML=body;$('actions').replaceChildren();$('close').hidden=!canClose;$('close').onclick=exit;
  for(let [name,fn,kind] of buttons){let b=document.createElement('button');b.className=kind||'gold';b.textContent=name;b.onclick=fn;$('actions').appendChild(b)}
@@ -213,7 +213,7 @@ function settings(back=closePanel){
  }
 }
 function guide(back=closePanel){
- showPanel('EMBER CAY  /  SOLO','Field guide','<p><b>Be the last pilot standing.</b> Choose a landing zone and a weapon before deploying against 15 bots. Stay inside the shrinking blue circle.</p>'+radioHelp+'<p><b>Outfits</b> &nbsp; Tap the vest for Classic or tactical gear. All three tactical outfits have cinematic portraits. Select 3D View to inspect the playable model, then Hero Art to return. LV 99 is a showcase badge for tactical outfits. Career XP stays separate. Use the runner for a 3D movement preview. Drag to rotate only in 3D. The magnifier zooms the current view.</p><p><b>Boss Radio</b> · The equalizer toggles music and announcements. Choose Match mode using the button above the title. Settings lets you load personal audio tracks and adjust levels. A direct head hit deals double damage. Get two KOs within five seconds for a double KO.</p><p><b>Precision drop</b> &nbsp; Press Space or tap Jump as the marker reaches gold. Steer with WASD or the stick. Jump manually and land inside the gold circle for a full shield. Miss the jump and your pilot exits automatically.</p><p><b>Desktop</b> · WASD to move, Shift to sprint. Drag to look or use Q and E. Hold left click or F to fire, right click to zoom. C faces the nearest visible rival. X swaps weapons, R reloads, H heals and Esc pauses.</p><p><b>Touch</b> · Drag the left stick to walk or push to the edge to sprint. Swipe the right side to aim. Hold FIRE and slide to aim. Lifting your finger keeps the view in place. Tap the crosshair to turn to a rival or the magnifier to zoom. Tap the circular arrow to reload, + to heal and Swap to change weapons. Enable Touch controls in Settings if needed.</p><p><b>Wing Dash</b> · Press Space or tap the wings. A knockout instantly recharges your dash. Walk over green, blue and gold crates for medkits, armor and ammo.</p><p>HD graphics keep the same resolution as you play. Turn HD off in Settings if your device needs a lighter workload. Landscape view recommended.</p>',[['Got it',back]],back)
+ showPanel('EMBER CAY  /  SOLO','Field guide','<p><b>Be the last pilot standing.</b> Choose a landing zone and a weapon before deploying against 15 bots. Stay inside the shrinking blue circle.</p>'+radioHelp+'<p><b>Outfits</b> &nbsp; Tap the vest for Classic or tactical gear. Your pilot moves in 3D right in the lobby. Drag left or right to rotate, tap the pilot to pose, and choose Idle, Walk or Run. The magnifier zooms and the circular arrow resets the view. LV 99 is a showcase badge for tactical outfits. Career XP stays separate.</p><p><b>Boss Radio</b> · The equalizer toggles music and announcements. Choose Match mode using the button above the title. Settings lets you load personal audio tracks and adjust levels. A direct head hit deals double damage. Get two KOs within five seconds for a double KO.</p><p><b>Precision drop</b> &nbsp; Press Space or tap Jump as the marker reaches gold. Steer with WASD or the stick. Jump manually and land inside the gold circle for a full shield. Miss the jump and your pilot exits automatically.</p><p><b>Desktop</b> · WASD to move, Shift to sprint. Drag to look or use Q and E. Hold left click or F to fire, right click to zoom. C faces the nearest visible rival. X swaps weapons, R reloads, H heals and Esc pauses.</p><p><b>Touch</b> · Drag the left stick to walk or push to the edge to sprint. Swipe the right side to aim. Hold FIRE and slide to aim. Lifting your finger keeps the view in place. Tap the crosshair to turn to a rival or the magnifier to zoom. Tap the circular arrow to reload, + to heal and Swap to change weapons. Enable Touch controls in Settings if needed.</p><p><b>Wing Dash</b> · Press Space or tap the wings. A knockout instantly recharges your dash. Walk over green, blue and gold crates for medkits, armor and ammo.</p><p>HD graphics keep the same resolution as you play. Turn HD off in Settings if your device needs a lighter workload. Landscape view recommended.</p>',[['Got it',back]],back)
 }
 let prior='live';
 function pause(){
@@ -327,18 +327,9 @@ function bind(){
  let buttons={radio:setRadio,hudRadio:setRadio,chooseMode:ordersPanel,warm:practice,gear:armory,landing:chooseDrop,guide:()=>guide(),career,settings:()=>settings(),mute:()=>{stats.audio=!stats.audio;refreshMenu();soundOn();sfx(440)},expand:expandGame,deploy,pauseGame:pause};
  Object.entries(buttons).forEach(([id,f])=>{$(id).onclick=()=>{soundOn();sfx(470,.08,.039,270);f()}});
  $('outfit').onclick=()=>{
-  resetPreview();stats.rigs[stats.pilot]=1-stats.rigs[stats.pilot];refreshMenu();soundOn();sfx(475,.14,.065,820);
+  stopOrbit();stats.rigs[stats.pilot]=1-stats.rigs[stats.pilot];refreshMenu();soundOn();sfx(475,.14,.065,820);
  };
- $('previewRun').onclick=()=>{
-  stopOrbit();
-  if(runPreview){
-   runPreview=false;if(returnToArt)resetPreview()
-  }else{
-   returnToArt=heroArt();runPreview=true;closeUp=false;portraitFactor=0
-  }
-  syncPortrait();
-  soundOn();sfx(runPreview?510:330,.12,.054,runPreview?750:298)
- };
+ motionButtons.forEach((id,i)=>$(id).onclick=()=>selectMotion(i));
  $('jumpBtn').onclick=()=>{jump();$('jumpBtn').blur()};
  $('swapBtn').onclick=()=>{swapGun();$('swapBtn').blur()};
  if(!document.fullscreenEnabled&&!embeddedGame())$('expand').hidden=true;
@@ -443,6 +434,9 @@ function bind(){
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
   const code=codeFor(e);
+  if(mode==='lobby'&&$('overlay').hidden&&['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(code)){
+   e.preventDefault();pressed.add(code);return
+  }
   if(code==='Escape'||code==='KeyP'){
    if(!$('overlay').hidden){if(!$('close').hidden)$('close').click()}else pause();return
   }
@@ -458,80 +452,97 @@ function bind(){
   if(code==='KeyC')snap();if(code==='Space')dash();if(code==='KeyH')heal();if(code==='KeyR')reload();if(code==='KeyF')input.buffer=.15
  });
  addEventListener('keyup',e=>pressed.delete(codeFor(e)));
- window.addEventListener('blur',()=>{stopOrbit();pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden){stopOrbit();endPreview();mix.clearVoice();silenceRadio();pause()}mix.sync()});
+ window.addEventListener('blur',()=>{stopOrbit();pressed.clear();pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden){stopOrbit();pressed.clear();endPreview();mix.clearVoice();silenceRadio();pause()}mix.sync()});
  window.addEventListener('resize',resize);
 }
-// Hero artwork stays selected until the player explicitly opens the 3D viewer.
-// Classic has no separate poster. Gestures in either mode never change outfits.
-let inspect=false,runPreview=false,runBlend=0,runTime=0;
-let poseAngle=.23,closeUp=false,portraitFactor=0,studioTime=-100;
-let orbitDrag=null,returnToArt=false;
+// One live 3D rig is used from the first frame through landing and gameplay.
+const motionButtons=['previewIdle','previewWalk','previewRun'];
+let motion=0,runBlend=0,speedBlend=0,runTime=0,poseTime=0;
+let poseAngle=.23,closeUp=false,portraitFactor=0,studioTime=-100,orbitDrag=null;
 function elitePilot(){return stats.rigs[stats.pilot]===1}
-function heroArt(){return elitePilot()&&!inspect&&!runPreview}
 function stopOrbit(){orbitDrag=null}
 function resetPreview(){
- stopOrbit();inspect=false;runPreview=false;returnToArt=false;
- closeUp=false;portraitFactor=runBlend=0;poseAngle=.23;studioTime=-100;
+ stopOrbit();pressed.clear();motion=0;poseTime=0;
+ closeUp=false;portraitFactor=runBlend=speedBlend=runTime=0;poseAngle=.23;studioTime=-100;
 }
 function syncPortrait(){
- const art=heroArt(),stage=$('turntable');
  $('lobby').setAttribute('data-pilot',String(stats.pilot));
- $('lobby').classList.toggle('cinematic',art);
- $('lobby').classList.toggle('preview-wait',!art&&loadingTextures);
- $('lobby').classList.toggle('portrait-detail',art&&closeUp);
- stage.hidden=art;
- $('view3d').hidden=!elitePilot();
- $('view3d').textContent=art?'3D VIEW':'HERO ART';
- $('view3d').setAttribute('aria-pressed',String(!art));
- $('previewRun').setAttribute('aria-pressed',String(runPreview));
+ $('lobby').classList.toggle('preview-wait',!pilotReady());
+ motionButtons.forEach((id,i)=>$(id).setAttribute('aria-pressed',String(i===motion)));
  $('portraitZoom').setAttribute('aria-pressed',String(closeUp));
  $('portraitZoom').title=closeUp?'Full body':'Zoom pilot'
 }
+function selectMotion(i){
+ stopOrbit();motion=motion===i?0:i;
+ if(motion)closeUp=false;
+ syncPortrait();soundOn();sfx(330+motion*90,.1,.037,motion?670:290)
+}
+function posePilot(){
+ if(mode==='lobby'&&$('overlay').hidden&&poseTime<=0)poseTime=1.52
+}
 function initPilot(){
- $('view3d').onclick=()=>{
-  const open=heroArt();
-  resetPreview();inspect=open;syncPortrait()
- };
+ $('recenter').onclick=()=>{stopOrbit();poseAngle=.23;closeUp=false;syncPortrait()};
  const stage=$('turntable');
+ stage.onkeydown=e=>{
+  if(['Enter','Space'].includes(e.code)){e.preventDefault();if(!e.repeat)posePilot()}
+ };
  pilots.forEach((name,i)=>{
   let b=document.createElement('button');b.className='pilot';
   b.title='Select '+name;b.setAttribute('aria-label','Select '+name);b.style.backgroundPosition=(i*50)+'% 0%';
-  b.onclick=()=>{resetPreview();stats.pilot=i;refreshMenu();soundOn();chime(i*34)};
+  b.onclick=()=>{stopOrbit();stats.pilot=i;poseTime=0;refreshMenu();soundOn();chime(i*34)};
   $('lineup').appendChild(b)
  });
  stage.onpointerdown=e=>{
-  if(heroArt()||mode!=='lobby'||orbitDrag||e.button!==0)return;
+  if(mode!=='lobby'||orbitDrag||e.button!==0||!$('overlay').hidden)return;
   e.preventDefault();
-  orbitDrag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,moved:false};
+  orbitDrag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,moved:false,start:performance.now()};
   captureTouch(stage,e.pointerId)
  };
- stage.onpointermove=e=>{
+ function turn(e){
   const g=orbitDrag;
-  if(!g||g.id!==e.pointerId||heroArt())return;
-  if(!g.moved&&hypot(e.clientX-g.x,e.clientY-g.y)<7)return;
-  g.moved=true;poseAngle=angle(poseAngle+(e.clientX-g.last)*.012);g.last=e.clientX
+  if(!g||g.id!==e.pointerId||mode!=='lobby')return;
+  if(!g.moved&&hypot(e.clientX-g.x,e.clientY-g.y)<6)return;
+  g.moved=true;
+  poseAngle=angle(poseAngle-(e.clientX-g.last)*PI/clamp(H*.55,137,425));
+  g.last=e.clientX
+ }
+ stage.onpointermove=turn;
+ stage.onpointerup=e=>{
+  const g=orbitDrag;
+  if(!g||g.id!==e.pointerId)return;
+  turn(e);stopOrbit();
+  if(!g.moved&&performance.now()-g.start<480)posePilot()
  };
- stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
+ stage.onpointercancel=stage.onlostpointercapture=e=>{
   if(orbitDrag?.id===e.pointerId)stopOrbit()
  };
+ // Continue turning across the entire screen if capture is unavailable.
+ window.addEventListener('pointermove',e=>{if(orbitDrag&&e.target!==stage)turn(e)});
  $('portraitZoom').onclick=()=>{stopOrbit();closeUp=!closeUp;syncPortrait()};
  if(!initialized){initRenderer();initialized=true}
 }
 function lobbyFrame(dt){
  t+=dt;portraitFactor=lerp(portraitFactor,closeUp?1:0,1-Math.exp(-dt*8));
- runBlend=lerp(runBlend,+runPreview,1-Math.exp(-8*dt));runTime+=dt*11.8*runBlend;
+ const dir=+(pressed.has('ArrowRight')||pressed.has('KeyD'))-+(pressed.has('ArrowLeft')||pressed.has('KeyA'));
+ if(!orbitDrag&&dir)poseAngle=angle(poseAngle-dir*dt*2.95);
+ const follow=1-Math.exp(-dt*9);
+ runBlend=lerp(runBlend,[0,.74,1][motion],follow);
+ speedBlend=lerp(speedBlend,motion===2?1:0,follow);
+ runTime=(runTime+dt*(6.25+5.5*speedBlend))%TAU;
+ const gesture=sin(PI*poseTime/1.52)**2;
+ poseTime=max(0,poseTime-dt);
  const tall=W/H<=.8,level=portraitFactor;
  C={x:0,y:lerp(tall?.791:1.28,1.658,level),z:-4.24,yaw:0,pitch:lerp(tall?-.055:-.074,-.034,level),zoom:1};view();
- F=H*lerp(tall?1.17:2.03,tall?2.62:3.86,level);
- offset=0;actor({id:0,x:0,z:0,yaw:PI+poseAngle+.038*sin(t*.87),alt:0,phase:runTime,boost:0,walk:runBlend,fast:.71*runBlend,flash:0,pitch:0},true);
+ F=H*lerp(tall?1.17:2.00,tall?2.62:3.86,level);
+ offset=0;actor({id:0,x:0,z:0,yaw:PI+poseAngle+.048*sin(t*.87),alt:0,phase:runTime,boost:0,walk:runBlend,fast:.84*speedBlend,flash:0,pitch:0,gesture},true);
  render(true)
 }
 function main(now){
  mix.pump();
  if(restored){timeLast=now;requestAnimationFrame(main);return}
  let dt=clamp((now-timeLast)/1000,0,.105);timeLast=now;
- if(mode==='lobby'&&!heroArt()&&!loadingTextures&&!document.hidden&&now-studioTime>(gl?32:65)){
-  let delta=min(.08,(now-studioTime)/1000);studioTime=now;lobbyFrame(delta)
+ if(mode==='lobby'&&!document.hidden&&pilotReady()&&now-studioTime>=(gl?(motion||orbitDrag||poseTime>0||pressed.size?12:30):60)){
+  let delta=studioTime<0?0:min(.08,(now-studioTime)/1000);studioTime=now;lobbyFrame(delta)
  }
  if(mode==='live'||mode==='drop'){
   while(dt>.000001&&['live','drop'].includes(mode)){let d=min(dt,.025);updateGame(d);dt-=d}

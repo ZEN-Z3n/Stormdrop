@@ -14,14 +14,18 @@ function actor(a,studio=false){
  const landing=max(0,a.impact||0),compress=sin(landing*PI)*landing*1.55;
  const run=fly?0:a.walk*(1-dashBend),fast=a.fast||0,banking=a.bank||0;
  const relaxed=studio?1-run:0;
+ // Shift weight between planted feet and bring the rifle up for the tap pose.
+ const gesture=studio?(a.gesture||0):0;
+ const sway=relaxed*sin(t*1.14+look*.9);
+ const ready=gesture*.84+relaxed*.19*(.5+.5*sin(t*1.52+.26))**4;
  const skin=[0xbc805a,0xc58a64,0x975d42][look],pants=field?25+look:look===2?18:16,cloth=(field?19:10)+look,hair=17,boot=0x242328;
  const c=cos(yaw),s=sin(yaw),bank=fly?flight.roll*.27:0;
  const diving=fly?(flight.phase==='dive'?clamp(flight.time*4,0,1):max(0,1-(flight.time-1.6)*3)):0,roll=diving*1.14;
  const recoil=clamp(a.flash/.073,0,1),reload=a.reloading>0?sin(PI*clamp(a.reloading/gun().reload,0,1)):0,aid=a.heal>0?sin(PI*a.heal/1.5):0;
  const dx=studio?0:(a.strideX||0),dz=studio?1:(a.strideZ??1);
  const bob=run*((.018+fast*.018)*cos(phase*2)+.001),lift=fly?-.096:-.184*dashBend-.206*compress;
- const pelvis=.954+bob+lift,lean=.018*relaxed+(1-relaxed)*(.042+.087*run+.069*fast+.168*dashBend+.074*compress)+.016*recoil;
- const hipShift=.027*cycle*run+.025*relaxed-.028*banking,swing=run*cycle*(.085+.085*fast);
+ const pelvis=.954+bob+lift+.006*sway-.018*gesture,lean=.018*relaxed+.034*gesture+(1-relaxed)*(.042+.087*run+.069*fast+.168*dashBend+.074*compress)+.016*recoil;
+ const hipShift=.027*cycle*run+.019*relaxed+.032*sway-.028*banking,swing=run*cycle*(.085+.085*fast);
  const neckY=pelvis+.59+.006*breath,skullZ=lean+.023+recoil*.006;
  const collar=look===1?0xc7a45b:look===2?0x66b8d8:0xca5e20;
  const light=studio?[.69,.54,-.49]:[.392,.217,.894];
@@ -149,7 +153,7 @@ function actor(a,studio=false){
   }
  }
  // A spine tilt, shoulder counter-rotation and breathing keep the rifle connected to the torso.
- const twist=.105*relaxed+swing-.13*banking,spine=f=>hipShift*(1-f)+(.01*cycle*run-.094*banking+.009*breath*relaxed)*f;
+ const twist=.105*relaxed+swing-.13*banking+.067*sway-.13*gesture,spine=f=>hipShift*(1-f)+(.01*cycle*run-.094*banking+.009*breath*relaxed+.019*sway-.024*gesture)*f;
  let bounds=[[.046,.159,.117],[.087,.168,.124],[.13,.166,.12],[.158,.176,.122],[.204,.167,.116],[.285,.18,.129],[.366,.202,.148],[.417,.212,.146],[.47,.224,.126],[.51,.204,.104],[.551,.129,.085],[.571,.071,.068]];
  if(!mid)bounds=bounds.filter((b,i)=>[0,4,7,9,11].includes(i));
  let rows=bounds.map(([h,w,d])=>[pelvis+h+breath*h*.009,w,d+.004*breath,lean*h/.57,spine(h/.57),.98-(h-.046)*1.78]);
@@ -282,8 +286,8 @@ function actor(a,studio=false){
  }
 
  const chin=neckY+.003,headX=spine(1)+(studio?.003:fly?0:.039);
- const headAngle=studio?-.19+.117*sin(t*1.22):-.07+.038*cycle*run;
- const headZ=skullZ+.019,headTilt=studio?sin(1.95*t)*.035:fly?.035:(a.pitch||0)*.52+.062*recoil;
+ const headAngle=studio?-.17+.145*sin(t*1.22)+.11*gesture:-.07+.038*cycle*run;
+ const headZ=skullZ+.019,headTilt=studio?sin(1.95*t)*.04-.093*gesture:fly?.035:(a.pitch||0)*.52+.062*recoil;
  function swivel(q){
   let i=q[0]-headX,k=q[2]-headZ,j=q[1]-chin-.125;
   q[0]=headX+i*cos(headAngle)+k*sin(headAngle);
@@ -363,8 +367,8 @@ function actor(a,studio=false){
  }
  let low=fly?0:clamp(.98*relaxed+(.41+.35*fast)*run*(1-(a.aim||0))+.81*reload+aid+.44*dashBend+.4*compress,0,1);
  if(own&&zoom&&!studio)low=0;
- const grip=[spine(.8)+.154-low*.042+.055*swing,pelvis+.425-.198*low+.008*breath+.028*cycle*run,lean+.341-.035*low-.029*recoil];
- const ang=-low*(.95+.24*relaxed)-.42*swing,pitch=(own?a.pitch*.64:0)-(.17+.063*relaxed)*low+.27*reload+.084*recoil-.076*cycle*fast;
+ const grip=[spine(.8)+.154-low*.042+.055*swing,pelvis+.425-.198*low+.008*breath+.028*cycle*run+.096*ready+.017*sway,lean+.341-.035*low-.029*recoil-.047*ready];
+ const ang=lerp(-low*(.95+.24*relaxed)-.42*swing-.032*sway,-1.33,ready),pitch=(own?a.pitch*.64:0)+.38*ready-.07*relaxed+.043*sway-(.17+.063*relaxed)*low+.27*reload+.084*recoil-.076*cycle*fast;
  const rail=[sin(ang)*cos(pitch),sin(pitch),cos(ang)*cos(pitch)],side=[cos(ang),0,-sin(ang)],rise=cross(rail,side);
  function gunPoint(x,y,z){return add(grip,add(mul(side,x),add(mul(rise,y),mul(rail,z))))}
  for(let k of [-1,1]){
@@ -410,7 +414,7 @@ function actor(a,studio=false){
   }
  }
  if(!fly&&aid<.6){
-  const id=own?weaponSlots[slot]?.id??stats.gun:a.id%3,len=[.662,.498,.842][id];
+  const id=studio?stats.gun:own?weaponSlots[slot]?.id??stats.gun:a.id%3,len=[.662,.498,.842][id];
   function gunBar(u,v,w,h,col){
    if(hi&&w>.027&&h>.03&&col!==ember&&col!==gold&&col!==0xfffcdc){
     tube(gunPoint(...u),gunPoint(...v),[0,.33*w,.061,.443*w,.93,.443*w,1,.354*w],0xd2d4d8,40,10,h/w,.74,.12)
